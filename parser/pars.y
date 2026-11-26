@@ -1,12 +1,9 @@
-/* Заголовки для pars.tab.h и pars.tab.c */
 %code requires {
 #include <string>
 #include <list>
 #include "class_nodes.h"
 using namespace std;
 }
-
-/* Код только для pars.tab.c, корень дерева */
 %{
 #include <stdio.h>
 #include <stdlib.h>
@@ -60,7 +57,6 @@ ProgramNode* global_program;
 
 %token RANGE
 
-/* exit и when */
 %token EXIT
 %token WHEN
 
@@ -180,14 +176,9 @@ ProgramNode* global_program;
 
 /* Вся программа */
 program:
-      context_list program_body   { $$ = global_program = $2; }
+      context_list item_list   { $$ = global_program = new ProgramNode($2); }
     ;
-
-/* Список подпрограмм, корневой узел */
-program_body:
-      item_list   { $$ = new ProgramNode($1); }
-    ;
-
+    
 /* Строки with/use в начале */
 context_list:
       %empty
@@ -395,7 +386,6 @@ case_alternative_list:
         { $$ = $1; }
     | case_alternative_list case_alternative 
         { 
-            // Если список уже есть, просто добавляем в него новые операторы
             if ($1 && $2) {
                 for (auto stmt : *$2->stmts) {
                     $1->stmts->push_back(stmt);
