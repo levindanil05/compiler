@@ -81,7 +81,6 @@ ProgramNode* global_program;
 %token EXCEPTION
 %token OTHERS
 %token OUT
-%token MOD REM
 %token ARROW
 
 /* Типы значений символов грамматики */
@@ -107,6 +106,9 @@ ProgramNode* global_program;
     ExprListNode* expr_list;
     RangeNode* rng;
     TypeNode* v_type;
+    ArrayIndexNode* array_index;
+    ArrayIndexListNode* array_indexes;
+    ExceptionHandlerListNode* exception_handlers;
 }
 
 /* Вывод значений при отладке */
@@ -118,6 +120,7 @@ ProgramNode* global_program;
 /* Типы токенов со значением */
 %type <prg> program
 %type <id_const> ID
+%type <id_const> dotted_name
 %type <string_const> CONST_STRING
 %type <int_const> CONST_INTEGER
 %type <float_const> CONST_FLOAT
@@ -136,6 +139,10 @@ ProgramNode* global_program;
 %type <decl> declaration
 %type <decl> type_declaration
 %type <decl> var_declaration
+%type <decl> constant_declaration
+%type <decl> param_declaration
+%type <decl> record_field_declaration
+%type <decl_lst> record_field_list
 %type <var_lst> var_list
 %type <param_lst> func_param_list
 
@@ -161,14 +168,16 @@ ProgramNode* global_program;
 %type <expr_list> expression_list
 %type <expr_list> expression_list_empty
 %type <rng> range
+%type <array_index> array_index
+%type <array_indexes> array_index_list
+%type <exception_handlers> exception_part_empty
+%type <exception_handlers> exception_part
+%type <exception_handlers> exception_handler_list
+%type <stmt_lst> exception_handler
 %type <v_type> var_type
-%type <prg> program_body
 %type <stmt> case_stmt
 %type <stmt_lst> case_alternative_list
 %type <stmt_lst> case_alternative
-%type <stmt_lst> exception_part
-%type <stmt_lst> exception_handler_list
-%type <stmt_lst> exception_handler
 
 %start program
 
@@ -186,14 +195,16 @@ context_list:
     ;
 
 context_item:
-      WITH dotted_name ';'
-    | USE  dotted_name ';'
+      WITH dotted_name ';' { /* Подключение контекста. */ }
+    | USE  dotted_name ';' { /* Подключение контекста. */ }
     ;
 
 /* Имя пакета через точку */
 dotted_name:
       ID
+        { $$ = new string(*$1); }
     | dotted_name '.' ID
+        { $$ = new string(*$1 + "." + *$3); }
     ;
 
 /* Список подпрограмм */
@@ -219,14 +230,44 @@ proc_declaration: PROCEDURE ID '(' func_param_list ')' ';' {$$ = new SubProgramI
                 ;
 
 /* Функция с телом */
-func_implementation: FUNCTION ID '(' func_param_list ')'  RETURN var_type IS declaration_list_empty BEGIN_TOKEN stmt_list_empty END ID ';' {$$ = new SubProgramItemNode(SubProgramItemNode::func_imp, $2, $4, $7, $9, $11);}
-                | FUNCTION ID RETURN var_type IS declaration_list_empty BEGIN_TOKEN stmt_list_empty END ID ';' {$$ = new SubProgramItemNode(SubProgramItemNode::func_imp, $2, NULL, $4, $6, $8);}
-               ;
+func_implementation:
+      FUNCTION ID '(' func_param_list ')' RETURN var_type
+      IS declaration_list_empty BEGIN_TOKEN stmt_list_empty exception_part_empty
+      END ID ';'
+        {
+            $$ = new SubProgramItemNode(
+                SubProgramItemNode::func_imp, $2, $4, $7, $9, $11);
+            $$->exception_handlers = $12;
+        }
+    | FUNCTION ID RETURN var_type
+      IS declaration_list_empty BEGIN_TOKEN stmt_list_empty exception_part_empty
+      END ID ';'
+        {
+            $$ = new SubProgramItemNode(
+                SubProgramItemNode::func_imp, $2, NULL, $4, $6, $8);
+            $$->exception_handlers = $9;
+        }
+    ;
 
 /* Процедура с телом */
-proc_implementation: PROCEDURE ID '(' func_param_list ')' IS declaration_list_empty BEGIN_TOKEN stmt_list_empty END ID ';' {$$ = new SubProgramItemNode(SubProgramItemNode::proc_imp, $2, $4, NULL, $7, $9);}
-                | PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN stmt_list_empty END ID ';' {$$ = new SubProgramItemNode(SubProgramItemNode::proc_imp, $2, NULL, NULL, $4, $6);}
-               ;
+proc_implementation:
+      PROCEDURE ID '(' func_param_list ')'
+      IS declaration_list_empty BEGIN_TOKEN stmt_list_empty exception_part_empty
+      END ID ';'
+        {
+            $$ = new SubProgramItemNode(
+                SubProgramItemNode::proc_imp, $2, $4, NULL, $7, $9);
+            $$->exception_handlers = $10;
+        }
+    | PROCEDURE ID
+      IS declaration_list_empty BEGIN_TOKEN stmt_list_empty exception_part_empty
+      END ID ';'
+        {
+            $$ = new SubProgramItemNode(
+                SubProgramItemNode::proc_imp, $2, NULL, NULL, $4, $6);
+            $$->exception_handlers = $7;
+        }
+    ;
 
 /* Раздел объявлений, может быть пустым */
 declaration_list_empty:
@@ -243,59 +284,118 @@ decl_body_list:
     ;
 
 /* Тип или переменная */
-declaration: type_declaration {$$ = $1;}
-            | var_declaration {$$ = $1;}
+declaration: type_declaration { $$ = $1; }
+            | var_declaration { $$ = $1; }
+            | constant_declaration { $$ = $1; }
             ;
 
 /* Объявление типа: массив, перечисление, диапазон, запись */
 type_declaration:
       TYPE ID IS ARRAY '(' array_index_list ')' OF var_type
-        {$$ = DeclarationNode::TypeDeclaration(DeclarationNode::type_dec, $2, nullptr, $9);}
+        {
+            TypeNode* array_type = new TypeNode(TypeNode::array_);
+            array_type->indexes = $6;
+            array_type->element_type = $9;
+            $$ = DeclarationNode::TypeDeclaration(
+                DeclarationNode::type_dec, $2, nullptr, array_type);
+        }
     | TYPE ID IS '(' enum_id_list ')'
-        {$$ = DeclarationNode::TypeDeclaration(DeclarationNode::type_dec, $2, nullptr, nullptr);}
+        { $$ = DeclarationNode::TypeDeclaration(DeclarationNode::type_dec, $2, nullptr, nullptr); }
     | TYPE ID IS RANGE range
-        {$$ = DeclarationNode::TypeDeclaration(DeclarationNode::type_dec, $2, $5, nullptr);}
+        { $$ = DeclarationNode::TypeDeclaration(DeclarationNode::type_dec, $2, $5, nullptr); }
     | TYPE ID IS RECORD record_field_list END RECORD
-        {$$ = DeclarationNode::TypeDeclaration(DeclarationNode::type_dec, $2, nullptr, nullptr);}
+        {
+            $$ = DeclarationNode::TypeDeclaration(
+                DeclarationNode::type_dec, $2, nullptr, nullptr);
+            $$->record_fields = $5;
+        }
     ;
 
-/* Индексы массива */
+/* Индексы массива: допускается любое количество измерений */
 array_index_list:
+      array_index
+        { $$ = new ArrayIndexListNode($1); }
+    | array_index_list ',' array_index
+        { $$ = ArrayIndexListNode::Append($1, $3); }
+    ;
+
+array_index:
       expression
+        { $$ = new ArrayIndexNode($1, nullptr); }
     | range
-    | expression ',' expression
+        { $$ = new ArrayIndexNode(nullptr, $1); }
     ;
 
 /* Значения перечисления */
 enum_id_list:
-      ID
-    | enum_id_list ',' ID
+      ID { /* Идентификаторы перечисления. */ }
+    | enum_id_list ',' ID { /* Следующий идентификатор. */ }
     ;
 
 /* Поля записи */
 record_field_list:
-      var_declaration ';'   { }
-    | record_field_list var_declaration ';'   { }
+      record_field_declaration ';'
+        { $$ = new DeclarationListNode($1); }
+    | record_field_list record_field_declaration ';'
+        { $$ = DeclarationListNode::Append($1, $2); }
     ;
 
-/* Объявление переменной (в том числе параметра) */
+/* Объявление обычной переменной */
 var_declaration:
       var_list ':' var_type
-        {$$ = DeclarationNode::VarDeclaration (DeclarationNode::var_dec, $1,$3);}
-    | var_list ':' IN var_type
-        {$$ = DeclarationNode::VarDeclaration (DeclarationNode::var_dec, $1,$4);}
-    | var_list ':' OUT var_type
-        {$$ = DeclarationNode::VarDeclaration (DeclarationNode::var_dec, $1,$4);}
-    | var_list ':' IN OUT var_type
-        {$$ = DeclarationNode::VarDeclaration (DeclarationNode::var_dec, $1,$5);}
-    | var_list ':' CONSTANT var_type
-        {$$ = DeclarationNode::VarDeclaration (DeclarationNode::var_dec, $1,$4);}
-    | var_list ':' CONSTANT var_type ASSIGNMENT expression
-        {$$ = DeclarationNode::VarDeclarationAssignment (DeclarationNode::var_dec, $1,$4,$6);}
-    | var_list ':' ARRAY '(' array_index_list ')' OF var_type
-        {$$ = DeclarationNode::VarDeclaration (DeclarationNode::var_dec, $1,$8);} // Упростили, чтобы не плодить новые типы
+        { $$ = DeclarationNode::VarDeclaration(DeclarationNode::var_dec, $1, $3); }
     | var_list ':' var_type ASSIGNMENT expression
-        {$$ = DeclarationNode::VarDeclarationAssignment (DeclarationNode::var_dec, $1,$3,$5);}
+        { $$ = DeclarationNode::VarDeclarationAssignment(DeclarationNode::var_dec, $1, $3, $5); }
+    | var_list ':' ARRAY '(' array_index_list ')' OF var_type
+        {
+            TypeNode* array_type = new TypeNode(TypeNode::array_);
+            array_type->indexes = $5;
+            array_type->element_type = $8;
+            $$ = DeclarationNode::VarDeclaration(
+                DeclarationNode::var_dec, $1, array_type);
+        }
+    ;
+
+/* Объявление константы: начальное значение обязательно */
+constant_declaration:
+      var_list ':' CONSTANT var_type ASSIGNMENT expression
+        {
+            $$ = DeclarationNode::VarDeclarationAssignment(
+                DeclarationNode::var_dec, $1, $4, $6);
+            $$->is_constant = true;
+        }
+    ;
+
+/* Объявление параметра подпрограммы */
+param_declaration:
+      var_list ':' var_type
+        {
+            $$ = DeclarationNode::VarDeclaration(DeclarationNode::var_dec, $1, $3);
+            $$->param_mode = DeclarationNode::mode_in;
+        }
+    | var_list ':' IN var_type
+        {
+            $$ = DeclarationNode::VarDeclaration(DeclarationNode::var_dec, $1, $4);
+            $$->param_mode = DeclarationNode::mode_in;
+        }
+    | var_list ':' OUT var_type
+        {
+            $$ = DeclarationNode::VarDeclaration(DeclarationNode::var_dec, $1, $4);
+            $$->param_mode = DeclarationNode::mode_out;
+        }
+    | var_list ':' IN OUT var_type
+        {
+            $$ = DeclarationNode::VarDeclaration(DeclarationNode::var_dec, $1, $5);
+            $$->param_mode = DeclarationNode::mode_in_out;
+        }
+    ;
+
+/* Объявление поля записи */
+record_field_declaration:
+      var_list ':' var_type
+        { $$ = DeclarationNode::VarDeclaration(DeclarationNode::var_dec, $1, $3); }
+    | var_list ':' var_type ASSIGNMENT expression
+        { $$ = DeclarationNode::VarDeclarationAssignment(DeclarationNode::var_dec, $1, $3, $5); }
     ;
 
 /* Список имён через запятую */
@@ -304,21 +404,19 @@ var_list : ID { $$ = new VarListNode($1);}
          ;
 
 /* Параметры подпрограммы через ; */
-func_param_list: var_declaration {$$ = new FuncParamListNode($1);}
-               | func_param_list ';' var_declaration   { $$ = FuncParamListNode::Append($1, $3); }
+func_param_list: param_declaration
+                  { $$ = new FuncParamListNode($1); }
+               | func_param_list ';' param_declaration
+                  { $$ = FuncParamListNode::Append($1, $3); }
                ;
 
-/* Операторы, возможно с блоком exception */
+/* Список операторов может быть пустым.
+   Обработчики исключений в него не входят. */
 stmt_list_empty:
-      %empty                    { $$ = 0; }
-    | stmt_list                 { $$ = $1; }
-    | stmt_list exception_part  { 
-	if ($1 && $2 && $2->stmts) {
-            for (auto s : *$2->stmts) {
-                $1->stmts->push_back(s);
-            }
-        }
-        $$ = $1 ? $1 : $2; 	}
+      %empty
+        { $$ = nullptr; }
+    | stmt_list
+        { $$ = $1; }
     ;
 
 /* Непустой список операторов */
@@ -327,14 +425,17 @@ stmt_list : stmt { $$ = new StmtListNode($1); }
           ;
 
 /* Оператор */
-stmt: return_stmt  {$$ = $1;}
-    | loop_stmt {$$ = $1;}
-    | ID '(' expression_list_empty ')' ';' {$$ = StmtNode:: StmtFromIdAndExpr ($1,$3);}
-    | if_stmt  {$$ = $1;}
-    | exit_stmt  {$$ = $1;}
-    | assigment_stmt  {$$ = $1;}
-    | case_stmt {$$ = $1;}
-    | ID ';' {$$ = StmtNode:: StmtFromIdAndExpr ($1, NULL);}
+stmt:
+      return_stmt { $$ = $1; }
+    | loop_stmt { $$ = $1; }
+    | dotted_name '(' expression_list_empty ')' ';'
+        { $$ = StmtNode::StmtFromIdAndExpr($1, $3); }
+    | if_stmt { $$ = $1; }
+    | exit_stmt { $$ = $1; }
+    | assigment_stmt { $$ = $1; }
+    | case_stmt { $$ = $1; }
+    | dotted_name ';'
+        { $$ = StmtNode::StmtFromIdAndExpr($1, nullptr); }
     ;
 
 /* return */
@@ -403,36 +504,43 @@ case_alternative:
     | WHEN OTHERS ARROW stmt_list { $$ = $4; }
     ;
 
+/* Необязательная часть обработки исключений.
+   Используется только в теле подпрограммы. */
+exception_part_empty:
+      %empty
+        { $$ = nullptr; }
+    | exception_part
+        { $$ = $1; }
+    ;
+
 /* Блок exception */
 exception_part:
-      EXCEPTION exception_handler_list   { $$ = $2; }
+      EXCEPTION exception_handler_list
+        { $$ = $2; }
     ;
 
-/* Обработчики исключений */
+/* Список обработчиков исключений */
 exception_handler_list:
-      exception_handler { $$ = $1; }
-    | exception_handler_list exception_handler { 
-        if ($1 && $2 && $2->stmts) {
-            for (auto s : *$2->stmts) {
-                $1->stmts->push_back(s);
-            }
-        }
-        $$ = $1 ? $1 : $2; 
-    }
+      exception_handler
+        { $$ = new ExceptionHandlerListNode($1); }
+    | exception_handler_list exception_handler
+        { $$ = ExceptionHandlerListNode::Append($1, $2); }
     ;
 
-/* Один обработчик */
+/* Один обработчик исключения */
 exception_handler:
-      WHEN choice_list ARROW stmt_list   { $$ = $4; }
-    | WHEN OTHERS ARROW stmt_list        { $$ = $4; }
+      WHEN choice_list ARROW stmt_list
+        { $$ = $4; }
+    | WHEN OTHERS ARROW stmt_list
+        { $$ = $4; }
     ;
 
 /* Варианты в when через | */
 choice_list:
-      expression
-    | range
-    | choice_list '|' expression
-    | choice_list '|' range
+      expression { /* Вариант выбора. */ }
+    | range { /* Диапазон выбора. */ }
+    | choice_list '|' expression { /* Следующий вариант выбора. */ }
+    | choice_list '|' range { /* Следующий диапазон выбора. */ }
     ;
 
 /* Список ветвей elsif */

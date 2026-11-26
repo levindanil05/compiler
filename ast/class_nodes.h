@@ -26,6 +26,9 @@ class ExprNode;
 class ExprListNode;
 class RangeNode;
 class TypeNode;
+class ArrayIndexNode;
+class ArrayIndexListNode;
+class ExceptionHandlerListNode;
 
 // Вспомогательные функции для формирования графического представления AST.
 void connectVerticesDots(string& s, int parentId, int childId);
@@ -59,6 +62,9 @@ public:
     DeclarationListNode* decllist = NULL;
     StmtListNode* stmtlst = NULL;
 
+    // Обработчики исключений хранятся отдельно от обычных операторов.
+    ExceptionHandlerListNode* exception_handlers = nullptr;
+
     SubProgramItemNode(type Type, string* name,
         FuncParamListNode* paramlist, TypeNode* varrtype,
         DeclarationListNode* decllist, StmtListNode* stmtlst);
@@ -82,8 +88,11 @@ public:
 class DeclarationNode : public Node {
 public:
     enum type { type_dec, var_dec, subprog_dec };
-	SubProgramItemNode* subprog = NULL; 
 
+    // Режим передачи параметра подпрограммы.
+    enum parameter_mode { mode_in, mode_out, mode_in_out };
+
+    SubProgramItemNode* subprog = NULL;
     type Type;
     TypeNode* varrtype = NULL;
     ExprNode* expr = NULL;
@@ -91,9 +100,14 @@ public:
     string* name = NULL;
     VarListNode* vlist = NULL;
 
+    // Дополнительные свойства объявления.
+    bool is_constant = false;
+    parameter_mode param_mode = mode_in;
+    DeclarationListNode* record_fields = nullptr;
+
     DeclarationNode(type Type);
-	
-	static DeclarationNode* SubProgramDeclaration(SubProgramItemNode* item);
+
+    static DeclarationNode* SubProgramDeclaration(SubProgramItemNode* item);
 
     static DeclarationNode* TypeDeclaration(type Type, string* name,
         RangeNode* rng, TypeNode* varrtype);
@@ -160,7 +174,7 @@ class StmtNode : public Node {
 public:
     enum type {
         return_, whileloop, forloop, simpleLoop,
-        id_, if_, exit_, assigment_, case_ 
+        id_, if_, exit_, assigment_, case_
     };
 
     type Type;
@@ -185,7 +199,7 @@ public:
         ElseStmtNode* else_stmt);
     static StmtNode* StmtFromExit(ExprNode* Expr);
     static StmtNode* StmtFromAssigment(ExprNode* left, ExprNode* right);
-	static StmtNode* StmtFromCase(ExprNode* Expr, StmtListNode* list);
+    static StmtNode* StmtFromCase(ExprNode* Expr, StmtListNode* list);
 
     void toDot(string& dot);
 };
@@ -231,6 +245,16 @@ public:
 
     static StmtListNode* Append(StmtListNode* list, StmtNode* stmt);
     void toDot(string& dot);
+};
+
+// Список обработчиков исключений подпрограммы.
+class ExceptionHandlerListNode : public Node {
+public:
+    list<StmtListNode*>* handlers = NULL;
+
+    ExceptionHandlerListNode(StmtListNode* handler);
+    static ExceptionHandlerListNode* Append(
+        ExceptionHandlerListNode* list, StmtListNode* handler);
 };
 
 // Узел выражения.
@@ -293,6 +317,25 @@ public:
     void toDot(string& dot);
 };
 
+// Один индекс массива: выражение либо диапазон.
+class ArrayIndexNode : public Node {
+public:
+    ExprNode* expression = nullptr;
+    RangeNode* range = nullptr;
+
+    ArrayIndexNode(ExprNode* expression, RangeNode* range);
+};
+
+// Список индексов многомерного массива.
+class ArrayIndexListNode : public Node {
+public:
+    list<ArrayIndexNode*>* indexes = nullptr;
+
+    ArrayIndexListNode(ArrayIndexNode* index);
+    static ArrayIndexListNode* Append(
+        ArrayIndexListNode* list, ArrayIndexNode* index);
+};
+
 // Тип данных.
 class TypeNode : public Node {
 public:
@@ -300,6 +343,10 @@ public:
 
     type Type;
     string* Name = NULL;
+
+    // Для массивов сохраняются все измерения и тип элемента.
+    ArrayIndexListNode* indexes = nullptr;
+    TypeNode* element_type = nullptr;
 
     TypeNode(type Type);
     TypeNode(type Type, string* Name);

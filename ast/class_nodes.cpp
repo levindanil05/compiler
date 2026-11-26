@@ -8,6 +8,42 @@ using namespace std;
 
 int globNodeId = 0;
 
+// Создаёт один индекс массива.
+ArrayIndexNode::ArrayIndexNode(ExprNode* expression, RangeNode* range) {
+    this->NodeId = ++globNodeId;
+    this->expression = expression;
+    this->range = range;
+}
+
+// Создаёт список индексов массива.
+ArrayIndexListNode::ArrayIndexListNode(ArrayIndexNode* index) {
+    this->NodeId = ++globNodeId;
+    this->indexes = new list<ArrayIndexNode*>{index};
+}
+
+// Добавляет измерение в список индексов массива.
+ArrayIndexListNode* ArrayIndexListNode::Append(
+    ArrayIndexListNode* list,
+    ArrayIndexNode* index) {
+    list->indexes->push_back(index);
+    return list;
+}
+
+// Создаёт список обработчиков исключений.
+ExceptionHandlerListNode::ExceptionHandlerListNode(StmtListNode* handler) {
+    this->NodeId = ++globNodeId;
+    this->handlers = new list<StmtListNode*>{handler};
+}
+
+// Добавляет обработчик исключения.
+ExceptionHandlerListNode* ExceptionHandlerListNode::Append(
+    ExceptionHandlerListNode* list,
+    StmtListNode* handler) {
+    list->handlers->push_back(handler);
+    return list;
+}
+
+
 // Создаёт корневой узел программы.
 ProgramNode::ProgramNode(ItemListNode* itemlist) {
     this->NodeId = ++globNodeId;
