@@ -164,9 +164,12 @@ ProgramNode* global_program;
 
 /* Типы нетерминалов: выражения, case, исключения */
 %type <expr> expression
-%type <expr> arg
 %type <expr_list> expression_list
-%type <expr_list> expression_list_empty
+%type <expr_list> positional_argument_list
+%type <expr_list> named_argument_list
+%type <expr_list> argument_list
+%type <expr_list> argument_list_empty
+%type <expr> named_argument
 %type <rng> range
 %type <array_index> array_index
 %type <array_indexes> array_index_list
@@ -428,7 +431,7 @@ stmt_list : stmt { $$ = new StmtListNode($1); }
 stmt:
       return_stmt { $$ = $1; }
     | loop_stmt { $$ = $1; }
-    | dotted_name '(' expression_list_empty ')' ';'
+    | dotted_name '(' argument_list_empty ')' ';'
         { $$ = StmtNode::StmtFromIdAndExpr($1, $3); }
     | if_stmt { $$ = $1; }
     | exit_stmt { $$ = $1; }
@@ -562,20 +565,56 @@ assigment_stmt: expression ASSIGNMENT expression ';' {$$ = StmtNode:: StmtFromAs
                 ;
 
 /* Аргументы вызова, может быть пусто */
-expression_list_empty:  %empty  { $$ = 0; }
-                   | expression_list { $$ = new ExprListNode($1); }
-                   ;
-
-/* Список аргументов */
-expression_list:
-      arg                       { $$ = new ExprListNode($1); }
-    | expression_list ',' arg   { $$ = ExprListNode::Append($1, $3); }
+expression_list_empty:
+      %empty
+        { $$ = nullptr; }
+    | expression_list
+        { $$ = $1; }
     ;
 
-/* Аргумент: обычный или именованный (Имя => значение) */
-arg:
-      expression                { $$ = $1; }
-    | ID ARROW expression       { $$ = ExprNode::ExprOperation(ExprNode::expr_equal_expr, ExprNode::ExprFromId(ExprNode::id_, $1), $3); }
+/* Список аргументов вызова */
+expression_list:
+      positional_argument_list
+        { $$ = $1; }
+    | named_argument_list
+        { $$ = $1; }
+    | positional_argument_list ',' named_argument_list
+        {
+            $$ = ExprListNode::Append($1, $3);
+        }
+    ;
+
+/* Позиционные аргументы */
+positional_argument_list:
+      expression
+        {
+            $$ = new ExprListNode($1);
+        }
+    | positional_argument_list ',' expression
+        {
+            $$ = ExprListNode::Append($1, $3);
+        }
+    ;
+
+/* Именованные аргументы */
+named_argument_list:
+      named_argument
+        {
+            $$ = new ExprListNode($1);
+        }
+    | named_argument_list ',' named_argument
+        {
+            $$ = ExprListNode::Append($1, $3);
+        }
+    ;
+
+/* Именованный аргумент */
+named_argument:
+      ID ARROW expression
+        {
+            /* Здесь нужно создать отдельный узел именованного аргумента */
+            $$ = ArgumentNode::Named($1, $3);
+        }
     ;
 
 /* Выражение */
