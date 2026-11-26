@@ -32,17 +32,6 @@ ProgramNode* global_program;
 /* := */
 %token ASSIGNMENT
 
-/* Приоритеты операций, от слабых к сильным */
-%left OR XOR
-%left AND
-%left '=' NOT_EQUAL '<' LESS_OR_EQUAL '>' MORE_OR_EQUAL
-%left '+' '-'
-%left '*' '/' MOD REM
-%precedence NOT
-%precedence ABS
-%precedence UMINUS
-%precedence '.'
-
 /* Объявление типов */
 %token ARRAY
 %token TYPE
@@ -82,6 +71,18 @@ ProgramNode* global_program;
 %token OTHERS
 %token OUT
 %token ARROW
+
+/* Приоритеты операций */
+/* Логические операции */
+%left OR XOR
+%left AND
+/* Операции сравнения */
+%nonassoc '>' '<' MORE_OR_EQUAL LESS_OR_EQUAL '=' NOT_EQUAL
+/* Арифметические операции */
+%left '+' '-'
+%left '*' '/' MOD REM
+/* Унарные операции */
+%right NOT ABS UMINUS
 
 /* Типы значений символов грамматики */
 %union {
@@ -157,19 +158,20 @@ ProgramNode* global_program;
 %type <stmt> simple_loop_stmt
 %type <stmt> exit_stmt
 %type <stmt> if_stmt
-%type <stmt> assigment_stmt
+%type <stmt> assignment_stmt
 %type <els_stmt> else_stmt
 %type <elsf_stmt> elsif_stmt
 %type <elsf_lst_stmt> elsif_stmt_list
 
 /* Типы нетерминалов: выражения, case, исключения */
 %type <expr> expression
-%type <expr_list> expression_list
 %type <expr_list> positional_argument_list
 %type <expr_list> named_argument_list
 %type <expr_list> argument_list
-%type <expr_list> argument_list_empty
+%type <expr_list> aggregate_list
 %type <expr> named_argument
+%type <expr> primary_expression
+%type <expr> postfix_expression
 %type <rng> range
 %type <array_index> array_index
 %type <array_indexes> array_index_list
@@ -431,14 +433,20 @@ stmt_list : stmt { $$ = new StmtListNode($1); }
 stmt:
       return_stmt { $$ = $1; }
     | loop_stmt { $$ = $1; }
-    | dotted_name '(' argument_list_empty ')' ';'
-        { $$ = StmtNode::StmtFromIdAndExpr($1, $3); }
     | if_stmt { $$ = $1; }
     | exit_stmt { $$ = $1; }
-    | assigment_stmt { $$ = $1; }
+    | assignment_stmt { $$ = $1; }
     | case_stmt { $$ = $1; }
     | dotted_name ';'
-        { $$ = StmtNode::StmtFromIdAndExpr($1, nullptr); }
+    {
+        $$ = StmtNode::StmtFromIdAndExpr($1, nullptr);
+    }
+
+    | postfix_expression '(' argument_list ')' ';'
+    {
+        ExprNode* call = ExprNode::ExprFromApply($1, $3);
+        $$ = StmtNode::StmtFromCallExpr(call);
+    }
     ;
 
 /* return */
@@ -455,11 +463,14 @@ loop_stmt: while_stmt {$$ = $1;}
 /* for по диапазону или типу */
 for_stmt:
       FOR ID IN range LOOP stmt_list_empty END LOOP ';'
-        {$$ = StmtNode:: StmtFromForLoop ($2,$4,$6);}
+        {
+            $$ = StmtNode::StmtFromForLoop($2, $4, $6);
+        }
     | FOR ID IN expression LOOP stmt_list_empty END LOOP ';'
-        {$$ = StmtNode:: StmtFromForLoop ($2, NULL, $6);}
-    ;
-
+        {
+            $$ = StmtNode::StmtFromForLoop($2, NULL, $6);
+        }
+;
 /* while */
 while_stmt: WHILE expression LOOP stmt_list_empty END LOOP ';' {$$ = StmtNode:: StmtFromWhileLoop ($2,$4);}
           ;
@@ -483,6 +494,7 @@ case_stmt:
       CASE expression IS case_alternative_list END CASE ';'
         {$$ = StmtNode::StmtFromCase($2, $4);}
     ;
+
 
 /* Ветки case, операторы всех веток собираются в один список */
 case_alternative_list:
@@ -561,28 +573,32 @@ else_stmt:     %empty  { $$ = 0; }
          ;
 
 /* Присваивание */
-assigment_stmt: expression ASSIGNMENT expression ';' {$$ = StmtNode:: StmtFromAssigment ($1,$3);}
-                ;
+assignment_stmt:
+    expression ASSIGNMENT expression ';'
+    {
+        $$ = StmtNode::StmtFromAssigment($1, $3);
+    }
+;
 
-/* Аргументы вызова, может быть пусто */
-expression_list_empty:
-      %empty
-        { $$ = nullptr; }
-    | expression_list
-        { $$ = $1; }
-    ;
 
-/* Список аргументов вызова */
-expression_list:
-      positional_argument_list
-        { $$ = $1; }
-    | named_argument_list
-        { $$ = $1; }
-    | positional_argument_list ',' named_argument_list
-        {
-            $$ = ExprListNode::Append($1, $3);
-        }
-    ;
+/* Список аргументов */
+argument_list:
+            positional_argument_list
+            {
+                $$ = $1;
+            }
+          | named_argument_list
+            {
+                $$ = $1;
+            }
+          | positional_argument_list ',' named_argument_list
+            {
+                $$ = $1;
+
+                for (auto arg : *$3->exprs)
+                    ExprListNode::Append($$, arg);
+            }
+          ;
 
 /* Позиционные аргументы */
 positional_argument_list:
@@ -612,57 +628,161 @@ named_argument_list:
 named_argument:
       ID ARROW expression
         {
-            /* Здесь нужно создать отдельный узел именованного аргумента */
-            $$ = ArgumentNode::Named($1, $3);
+            $$ = ExprNode::ExprFromNamedArgument($1, $3);
         }
     ;
 
-/* Выражение */
-expression: CONST_BOOL {$$ = ExprNode::ExprFromBoolConst (ExprNode::const_bool,$1); }
-          | CONST_CHARACTER {$$ = ExprNode::ExprFromCharConst (ExprNode::const_character,$1); }
-          | CONST_STRING {$$ = ExprNode::ExprFromStringConst (ExprNode::const_string,$1); }
-          | CONST_INTEGER {$$ = ExprNode::ExprFromIntConst (ExprNode::const_integer,$1); }
-          | CONST_FLOAT {$$ = ExprNode::ExprFromFloatConst (ExprNode::const_float,$1); }
-          | ID {$$ = ExprNode::ExprFromId (ExprNode::id_,$1); }
-          | expression '>' expression {$$ = ExprNode::ExprOperation (ExprNode::expr_more_expr,$1,$3); }
-          | expression '<' expression {$$ = ExprNode::ExprOperation (ExprNode::expr_less_expr,$1,$3); }
-          | expression MORE_OR_EQUAL expression {$$ = ExprNode::ExprOperation (ExprNode::expr_more_equal_expr,$1,$3); }
-          | expression LESS_OR_EQUAL expression {$$ = ExprNode::ExprOperation (ExprNode::expr_less_equal_expr,$1,$3); }
-          | expression '=' expression {$$ = ExprNode::ExprOperation (ExprNode::expr_equal_expr,$1,$3); }
-          | expression NOT_EQUAL expression {$$ = ExprNode::ExprOperation (ExprNode::expr_not_equal_expr,$1,$3); }
-          | expression '+' expression {$$ = ExprNode::ExprOperation (ExprNode::expr_plus_expr,$1,$3); }
-          | expression '-' expression {$$ = ExprNode::ExprOperation (ExprNode::expr_minus_expr,$1,$3); }
-          | expression '*' expression {$$ = ExprNode::ExprOperation (ExprNode::expr_mult_expr,$1,$3); }
-          | expression MOD expression {$$ = ExprNode::ExprOperation (ExprNode::expr_mod_expr,$1,$3); }
-		  | expression REM expression {$$ = ExprNode::ExprOperation (ExprNode::expr_rem_expr,$1,$3); }
-          | expression '/' expression {$$ = ExprNode::ExprOperation (ExprNode::expr_div_expr,$1,$3); }
-          | ABS expression {$$ = ExprNode::ExprOperation (ExprNode::expr_abs_expr,$2, NULL); }
-          | '-' expression %prec UMINUS {$$ = ExprNode::ExprOperation (ExprNode::uminus_expr,$2, NULL); }
-          | expression OR expression {$$ = ExprNode::ExprOperation (ExprNode::expr_or_expr,$1,$3); }
-          | expression AND expression {$$ = ExprNode::ExprOperation (ExprNode::expr_and_expr,$1,$3); }
-          | expression XOR expression {$$ = ExprNode::ExprOperation (ExprNode::expr_xor_expr,$1,$3); }
-          | NOT expression {$$ = ExprNode::ExprOperation (ExprNode::not_expr,$2, NULL); }
-          | ID '(' expression_list_empty ')'  {$$ = ExprNode::ExprFromFuncCall (ExprNode::func_call,$1, $3); }
-		  | INTEGER '(' expression_list_empty ')'  {$$ = ExprNode::ExprFromFuncCall(ExprNode::func_call, new string("Integer"), $3); }
-		  | FLOAT '(' expression_list_empty ')'    {$$ = ExprNode::ExprFromFuncCall(ExprNode::func_call, new string("Float"), $3); }
-		  | BOOLEAN '(' expression_list_empty ')'  {$$ = ExprNode::ExprFromFuncCall(ExprNode::func_call, new string("Boolean"), $3); }
-		  | CHARACTER '(' expression_list_empty ')' {$$ = ExprNode::ExprFromFuncCall(ExprNode::func_call, new string("Character"), $3); }
-		  | STRING '(' expression_list_empty ')'   {$$ = ExprNode::ExprFromFuncCall(ExprNode::func_call, new string("String"), $3); }
-          | expression '.' ID %prec '.' {$$ = ExprNode::ExprFromFuncCall(ExprNode::func_call, $3, new ExprListNode($1)); }
-          | ID '\'' ID {$$ = ExprNode::ExprFromId (ExprNode::id_,$1); }
-          | ID '\'' ID '(' expression_list ')' {$$ = ExprNode::ExprFromFuncCall (ExprNode::func_call, new string(*$1 + "'" + *$3), $5); }
-		  | '(' expression_list ')' { 
-			if ($2 && $2->exprs->size() == 1) {
-			$$ = $2->exprs->front(); 
-			} else {
-			$$ = ExprNode::ExprFromExprLiteral(ExprNode::literal, $2);
-			}
-		  }
-          ;
+/* Выражения: арифметика, сравнения и логика */
+expression:
+      postfix_expression
+        { $$ = $1; }
+
+    /* Арифметика */
+    | expression '+' expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_plus_expr, $1, $3); }
+    | expression '-' expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_minus_expr, $1, $3); }
+    | expression '*' expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_mult_expr, $1, $3); }
+    | expression '/' expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_div_expr, $1, $3); }
+    | expression MOD expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_mod_expr, $1, $3); }
+    | expression REM expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_rem_expr, $1, $3); }
+
+    /* Сравнение */
+    | expression '>' expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_more_expr, $1, $3); }
+    | expression '<' expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_less_expr, $1, $3); }
+    | expression MORE_OR_EQUAL expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_more_equal_expr, $1, $3); }
+    | expression LESS_OR_EQUAL expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_less_equal_expr, $1, $3); }
+    | expression '=' expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_equal_expr, $1, $3); }
+    | expression NOT_EQUAL expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_not_equal_expr, $1, $3); }
+
+    /* Логические операции */
+    | expression OR expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_or_expr, $1, $3); }
+    | expression AND expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_and_expr, $1, $3); }
+    | expression XOR expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_xor_expr, $1, $3); }
+
+    /* Унарные операции */
+    | NOT expression
+        { $$ = ExprNode::ExprOperation(ExprNode::not_expr, $2, NULL); }
+    | ABS expression
+        { $$ = ExprNode::ExprOperation(ExprNode::expr_abs_expr, $2, NULL); }
+    | '-' expression %prec UMINUS
+        { $$ = ExprNode::ExprOperation(ExprNode::uminus_expr, $2, NULL); }
+;
+
+/* Первичные выражения */
+primary_expression:
+      CONST_BOOL
+        { $$ = ExprNode::ExprFromBoolConst(ExprNode::const_bool, $1); }
+    | CONST_CHARACTER
+        { $$ = ExprNode::ExprFromCharConst(ExprNode::const_character, $1); }
+    | CONST_STRING
+        { $$ = ExprNode::ExprFromStringConst(ExprNode::const_string, $1); }
+    | CONST_INTEGER
+        { $$ = ExprNode::ExprFromIntConst(ExprNode::const_integer, $1); }
+    | CONST_FLOAT
+        { $$ = ExprNode::ExprFromFloatConst(ExprNode::const_float, $1); }
+    | ID
+        { $$ = ExprNode::ExprFromId(ExprNode::id_, $1); }
+
+    /* Преобразования типов */
+    | INTEGER '(' expression ')'
+        {
+            $$ = ExprNode::ExprFromTypeConversion(
+                new string("Integer"), $3);
+        }
+    | FLOAT '(' expression ')'
+        {
+            $$ = ExprNode::ExprFromTypeConversion(
+                new string("Float"), $3);
+        }
+    | BOOLEAN '(' expression ')'
+        {
+            $$ = ExprNode::ExprFromTypeConversion(
+                new string("Boolean"), $3);
+        }
+    | CHARACTER '(' expression ')'
+        {
+            $$ = ExprNode::ExprFromTypeConversion(
+                new string("Character"), $3);
+        }
+    | STRING '(' expression ')'
+        {
+            $$ = ExprNode::ExprFromTypeConversion(
+                new string("String"), $3);
+        }
+
+    /* Квалифицированное выражение T'(Expression) */
+    | postfix_expression '\'' '(' expression ')'
+    {
+        $$ = ExprNode::ExprFromQualifiedExpr($1->Name, $4);
+    }
+
+    /* Скобки */
+    | '(' expression ')'
+        {
+            $$ = $2;
+        }
+    | '(' aggregate_list ')'
+        {
+            $$ = ExprNode::ExprFromExprLiteral(ExprNode::literal, $2);
+        }
+;
+
+/* Postfix-операции: могут объединяться в цепочки */
+postfix_expression:
+      primary_expression
+        { $$ = $1; }
+
+    /* Вызов функции или индексация массива */
+    | postfix_expression '(' argument_list ')'
+        {
+            $$ = ExprNode::ExprFromApply($1, $3);
+        }
+
+    /* Доступ к полю записи */
+    | postfix_expression '.' ID
+        {
+            $$ = ExprNode::ExprFromFieldAccess($1, $3);
+        }
+
+    /* Атрибуты: T'Val, T'First, T'Last и т.д. */
+    | postfix_expression '\'' ID
+        {
+            $$ = ExprNode::ExprFromAttribute($1, $3);
+        }
+;
+
+aggregate_list:
+      expression ',' expression
+      {
+          $$ = new ExprListNode($1);
+          $$ = ExprListNode::Append($$, $3);
+      }
+    | aggregate_list ',' expression
+      {
+          $$ = ExprListNode::Append($1, $3);
+      }
+;
 
 /* Диапазон a .. b */
-range : expression DOUBLE_DOT expression  {$$ = new RangeNode($1,$3);}
-      ;
+range:
+    expression DOUBLE_DOT expression
+    {
+        $$ = new RangeNode($1, $3);
+    }
 
 /* Тип переменной */
 var_type: INTEGER { $$ = new TypeNode(TypeNode::const_integer); }

@@ -333,6 +333,23 @@ StmtNode* StmtNode::StmtFromAssigment(
     stmt->Right_operator = right;
     return stmt;
 }
+StmtNode* StmtNode::StmtFromCallExpr(ExprNode* expr)
+{
+    if (expr == nullptr || expr->Type != ExprNode::func_call)
+        return nullptr;
+
+    StmtNode* node = new StmtNode();
+    node->Type = id_;
+    node->Expr_list = expr->Expr_list;
+
+    if (expr->Left_operator != nullptr &&
+        expr->Left_operator->Type == ExprNode::id_)
+    {
+        node->Name = expr->Left_operator->Name;
+    }
+
+    return node;
+}
 
 // Создаёт список ветвей elsif.
 ElsifStmtListNode::ElsifStmtListNode(ElsifStmtNode* elsif) {
@@ -487,6 +504,83 @@ ExprNode* ExprNode::ExprFromExprLiteral(
 ExprListNode::ExprListNode(ExprNode* expr) {
     this->NodeId = ++globNodeId;
     this->exprs = new list<ExprNode*>{expr};
+}
+// Применение выражения: вызов функции или индексирование.
+ExprNode* ExprNode::ExprFromApply(
+    ExprNode* callee,
+    ExprListNode* args
+) {
+    ExprNode* expr = new ExprNode();
+    expr->NodeId = ++globNodeId;
+    expr->Type = func_call;
+    expr->Left_operator = callee;
+    expr->Expr_list = args;
+    return expr;
+}
+
+// Доступ к полю или компоненту: A.B.
+ExprNode* ExprNode::ExprFromFieldAccess(
+    ExprNode* object,
+    string* field
+) {
+    ExprNode* expr = new ExprNode();
+    expr->NodeId = ++globNodeId;
+    expr->Type = field_access;
+    expr->Left_operator = object;
+    expr->Name = field;
+    return expr;
+}
+
+// Атрибут: T'First, T'Last.
+ExprNode* ExprNode::ExprFromAttribute(
+    ExprNode* object,
+    string* attribute_name
+) {
+    ExprNode* expr = new ExprNode();
+    expr->NodeId = ++globNodeId;
+    expr->Type = attribute;
+    expr->Left_operator = object;
+    expr->Name = attribute_name;
+    return expr;
+}
+
+// Квалифицированное выражение: T'(Expression).
+ExprNode* ExprNode::ExprFromQualifiedExpr(
+    string* type_name,
+    ExprNode* expression
+) {
+    ExprNode* expr = new ExprNode();
+    expr->NodeId = ++globNodeId;
+    expr->Type = qualified_expr;
+    expr->Name = type_name;
+    expr->Right_operator = expression;
+    return expr;
+}
+
+// Преобразование типа: Integer(X), Float(X) и т. д.
+ExprNode* ExprNode::ExprFromTypeConversion(
+    string* type_name,
+    ExprNode* expression
+) {
+    ExprNode* expr = new ExprNode();
+    expr->NodeId = ++globNodeId;
+    expr->Type = type_conversion;
+    expr->Name = type_name;
+    expr->Right_operator = expression;
+    return expr;
+}
+
+// Именованный аргумент: Name => Expression.
+ExprNode* ExprNode::ExprFromNamedArgument(
+    string* name,
+    ExprNode* expression
+) {
+    ExprNode* expr = new ExprNode();
+    expr->NodeId = ++globNodeId;
+    expr->Type = named_argument;
+    expr->Name = name;
+    expr->Right_operator = expression;
+    return expr;
 }
 
 // Создаёт новый узел списка выражений.

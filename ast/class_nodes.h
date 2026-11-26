@@ -200,6 +200,7 @@ public:
     static StmtNode* StmtFromExit(ExprNode* Expr);
     static StmtNode* StmtFromAssigment(ExprNode* left, ExprNode* right);
     static StmtNode* StmtFromCase(ExprNode* Expr, StmtListNode* list);
+    static StmtNode* StmtFromCallExpr(ExprNode* expr);
 
     void toDot(string& dot);
 };
@@ -261,12 +262,13 @@ public:
 class ExprNode : public Node {
 public:
     enum type {
-        const_bool, const_character, const_string, const_integer, const_float,
-        id_, expr_more_expr, expr_less_expr, expr_more_equal_expr,
-        expr_less_equal_expr, expr_equal_expr, expr_not_equal_expr,
-        expr_plus_expr, expr_minus_expr, expr_mult_expr, expr_div_expr,
-        expr_abs_expr, uminus_expr, expr_or_expr, expr_and_expr,
-        expr_xor_expr, not_expr, func_call, literal, expr_mod_expr, expr_rem_expr
+    const_bool, const_character, const_string, const_integer, const_float,
+    id_, expr_more_expr, expr_less_expr, expr_more_equal_expr,
+    expr_less_equal_expr, expr_equal_expr, expr_not_equal_expr,
+    expr_plus_expr, expr_minus_expr, expr_mult_expr, expr_div_expr,
+    expr_abs_expr, uminus_expr, expr_or_expr, expr_and_expr,
+    expr_xor_expr, not_expr, func_call, literal, expr_mod_expr, expr_rem_expr,
+    named_argument, field_access, attribute, qualified_expr, type_conversion
     };
 
     type Type;
@@ -291,6 +293,23 @@ public:
     static ExprNode* ExprOperation(type Type, ExprNode* left, ExprNode* right);
     static ExprNode* ExprFromFuncCall(type Type, string* Name, ExprListNode* Expr_list);
     static ExprNode* ExprFromExprLiteral(type Type, ExprListNode* Expr_list);
+
+    static ExprNode* ExprFromApply(ExprNode* callee, ExprListNode* args);
+
+    static ExprNode* ExprFromFieldAccess(
+        ExprNode* object, string* field);
+
+    static ExprNode* ExprFromAttribute(
+        ExprNode* object, string* attribute_name);
+
+    static ExprNode* ExprFromQualifiedExpr(
+        string* type_name, ExprNode* expression);
+
+    static ExprNode* ExprFromTypeConversion(
+        string* type_name, ExprNode* expression);
+
+    static ExprNode* ExprFromNamedArgument(
+        string* name, ExprNode* expression);
 
     void toDot(string& dot);
 };
