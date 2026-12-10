@@ -375,6 +375,8 @@ BASE    {DIGIT}{1,2}
 "range"         { print_tok("RANGE",      "range");     return RANGE; }
 "exit"          { print_tok("EXIT",       "exit");      return EXIT; }
 "when"          { print_tok("WHEN",       "when");      return WHEN; }
+"null"          { print_tok("NULL_STMT", "null"); return NULL_STMT; }
+"raise"         { print_tok("RAISE",      "raise");     return RAISE; }
 
 "function"      { print_tok("FUNCTION",   "function");  return FUNCTION; }
 "procedure"     { print_tok("PROCEDURE",  "procedure"); return PROCEDURE; }
@@ -403,6 +405,7 @@ BASE    {DIGIT}{1,2}
                 }
 
 "with"          { print_tok("WITH",       "with");      return WITH; }
+"pragma"        { print_tok("PRAGMA", "pragma"); return PRAGMA; }
 "use"           { print_tok("USE",        "use");       return USE; }
 "record"        { print_tok("RECORD",     "record");    return RECORD; }
 "constant"      { print_tok("CONSTANT",   "constant");  return CONSTANT; }

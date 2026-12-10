@@ -45,9 +45,10 @@ ProgramNode* global_program;
 %token CONST_BOOL
 
 %token RANGE
-
+%token NULL_STMT
 %token EXIT
 %token WHEN
+%token RAISE
 
 /* Подпрограммы */
 %token FUNCTION
@@ -71,11 +72,12 @@ ProgramNode* global_program;
 %token OTHERS
 %token OUT
 %token ARROW
+%token PRAGMA
+
+/* Логические операции */
+%token AND OR XOR
 
 /* Приоритеты операций */
-/* Логические операции */
-%left OR XOR
-%left AND
 /* Операции сравнения */
 %nonassoc '>' '<' MORE_OR_EQUAL LESS_OR_EQUAL '=' NOT_EQUAL
 /* Арифметические операции */
@@ -149,9 +151,9 @@ ProgramNode* global_program;
 
 /* Типы нетерминалов: операторы */
 %type <stmt_lst> stmt_list
-%type <stmt_lst> stmt_list_empty
 %type <stmt> stmt
 %type <stmt> return_stmt
+%type <stmt> procedure_call_stmt
 %type <stmt> loop_stmt
 %type <stmt> for_stmt
 %type <stmt> while_stmt
@@ -159,27 +161,35 @@ ProgramNode* global_program;
 %type <stmt> exit_stmt
 %type <stmt> if_stmt
 %type <stmt> assignment_stmt
+%type <stmt> raise_stmt
 %type <els_stmt> else_stmt
 %type <elsf_stmt> elsif_stmt
 %type <elsf_lst_stmt> elsif_stmt_list
 
 /* Типы нетерминалов: выражения, case, исключения */
 %type <expr> expression
+%type <expr> logical_and_expression
+%type <expr> logical_or_expression
+%type <expr> logical_xor_expression
+%type <expr> nonlogical_expression
 %type <expr_list> positional_argument_list
 %type <expr_list> named_argument_list
 %type <expr_list> argument_list
 %type <expr_list> aggregate_list
+%type <expr_list> positional_aggregate_list
 %type <expr> named_argument
 %type <expr> primary_expression
 %type <expr> postfix_expression
 %type <rng> range
 %type <array_index> array_index
 %type <array_indexes> array_index_list
+%type <array_indexes> unconstrained_array_index_list
 %type <exception_handlers> exception_part_empty
 %type <exception_handlers> exception_part
 %type <exception_handlers> exception_handler_list
 %type <stmt_lst> exception_handler
 %type <v_type> var_type
+%type <v_type> array_type_definition
 %type <stmt> case_stmt
 %type <stmt_lst> case_alternative_list
 %type <stmt_lst> case_alternative
@@ -200,8 +210,23 @@ context_list:
     ;
 
 context_item:
-      WITH dotted_name ';' { /* Подключение контекста. */ }
-    | USE  dotted_name ';' { /* Подключение контекста. */ }
+      WITH dotted_name ';'
+        { /* Подключение контекста. */ }
+    | USE dotted_name ';'
+        { /* Подключение контекста. */ }
+    | pragma_item
+    ;
+
+/* Директива pragma */
+pragma_item:
+      PRAGMA ID ';'
+        {
+            /* Прагма без аргументов. */
+        }
+    | PRAGMA ID '(' argument_list ')' ';'
+        {
+            /* Прагма с аргументами. */
+        }
     ;
 
 /* Имя пакета через точку */
@@ -237,7 +262,7 @@ proc_declaration: PROCEDURE ID '(' func_param_list ')' ';' {$$ = new SubProgramI
 /* Функция с телом */
 func_implementation:
       FUNCTION ID '(' func_param_list ')' RETURN var_type
-      IS declaration_list_empty BEGIN_TOKEN stmt_list_empty exception_part_empty
+      IS declaration_list_empty BEGIN_TOKEN stmt_list exception_part_empty
       END ID ';'
         {
             $$ = new SubProgramItemNode(
@@ -245,7 +270,7 @@ func_implementation:
             $$->exception_handlers = $12;
         }
     | FUNCTION ID RETURN var_type
-      IS declaration_list_empty BEGIN_TOKEN stmt_list_empty exception_part_empty
+      IS declaration_list_empty BEGIN_TOKEN stmt_list exception_part_empty
       END ID ';'
         {
             $$ = new SubProgramItemNode(
@@ -257,7 +282,7 @@ func_implementation:
 /* Процедура с телом */
 proc_implementation:
       PROCEDURE ID '(' func_param_list ')'
-      IS declaration_list_empty BEGIN_TOKEN stmt_list_empty exception_part_empty
+      IS declaration_list_empty BEGIN_TOKEN stmt_list exception_part_empty
       END ID ';'
         {
             $$ = new SubProgramItemNode(
@@ -265,7 +290,7 @@ proc_implementation:
             $$->exception_handlers = $10;
         }
     | PROCEDURE ID
-      IS declaration_list_empty BEGIN_TOKEN stmt_list_empty exception_part_empty
+      IS declaration_list_empty BEGIN_TOKEN stmt_list exception_part_empty
       END ID ';'
         {
             $$ = new SubProgramItemNode(
@@ -280,12 +305,44 @@ declaration_list_empty:
     | decl_body_list       { $$ = $1; }
     ;
 
-/* Объявления и вложенные подпрограммы */
+/* Объявления, вложенные подпрограммы и прагмы */
 decl_body_list:
-      declaration ';'                       { $$ = new DeclarationListNode($1); }
-    | decl_body_list declaration ';'        { $$ = DeclarationListNode::Append($1, $2); }
-    | item                                  { $$ = new DeclarationListNode(DeclarationNode::SubProgramDeclaration($1)); }
-    | decl_body_list item                   { $$ = DeclarationListNode::Append($1, DeclarationNode::SubProgramDeclaration($2)); }
+      declaration ';'
+        {
+            $$ = new DeclarationListNode($1);
+        }
+    | item
+        {
+            $$ = new DeclarationListNode(
+                DeclarationNode::SubProgramDeclaration($1));
+        }
+    | pragma_item
+        {
+            /* Прагма распознана, отдельный узел AST пока не создаём. */
+            $$ = nullptr;
+        }
+    | decl_body_list declaration ';'
+        {
+            if ($1)
+                $$ = DeclarationListNode::Append($1, $2);
+            else
+                $$ = new DeclarationListNode($2);
+        }
+    | decl_body_list item
+        {
+            DeclarationNode* node =
+                DeclarationNode::SubProgramDeclaration($2);
+
+            if ($1)
+                $$ = DeclarationListNode::Append($1, node);
+            else
+                $$ = new DeclarationListNode(node);
+        }
+    | decl_body_list pragma_item
+        {
+            /* Прагма не добавляется в список объявлений. */
+            $$ = $1;
+        }
     ;
 
 /* Тип или переменная */
@@ -294,20 +351,39 @@ declaration: type_declaration { $$ = $1; }
             | constant_declaration { $$ = $1; }
             ;
 
+/* Определение массива */
+array_type_definition:
+      ARRAY '(' array_index_list ')' OF var_type
+        {
+            $$ = new TypeNode(TypeNode::array_);
+            $$->indexes = $3;
+            $$->element_type = $6;
+        }
+    | ARRAY '(' unconstrained_array_index_list ')' OF var_type
+        {
+            $$ = new TypeNode(TypeNode::array_);
+            $$->indexes = $3;
+            $$->element_type = $6;
+        }
+    ;
+
 /* Объявление типа: массив, перечисление, диапазон, запись */
 type_declaration:
-      TYPE ID IS ARRAY '(' array_index_list ')' OF var_type
+      TYPE ID IS array_type_definition
         {
-            TypeNode* array_type = new TypeNode(TypeNode::array_);
-            array_type->indexes = $6;
-            array_type->element_type = $9;
             $$ = DeclarationNode::TypeDeclaration(
-                DeclarationNode::type_dec, $2, nullptr, array_type);
+                DeclarationNode::type_dec, $2, nullptr, $4);
         }
     | TYPE ID IS '(' enum_id_list ')'
-        { $$ = DeclarationNode::TypeDeclaration(DeclarationNode::type_dec, $2, nullptr, nullptr); }
+        {
+            $$ = DeclarationNode::TypeDeclaration(
+                DeclarationNode::type_dec, $2, nullptr, nullptr);
+        }
     | TYPE ID IS RANGE range
-        { $$ = DeclarationNode::TypeDeclaration(DeclarationNode::type_dec, $2, $5, nullptr); }
+        {
+            $$ = DeclarationNode::TypeDeclaration(
+                DeclarationNode::type_dec, $2, $5, nullptr);
+        }
     | TYPE ID IS RECORD record_field_list END RECORD
         {
             $$ = DeclarationNode::TypeDeclaration(
@@ -316,7 +392,15 @@ type_declaration:
         }
     ;
 
-/* Индексы массива: допускается любое количество измерений */
+/* Дискретный подтип */
+discrete_subtype_mark:
+      INTEGER       { }
+    | BOOLEAN       { }
+    | CHARACTER     { }
+    | dotted_name   { }
+    ;
+
+/* Список размерностей массива */
 array_index_list:
       array_index
         { $$ = new ArrayIndexListNode($1); }
@@ -324,12 +408,30 @@ array_index_list:
         { $$ = ArrayIndexListNode::Append($1, $3); }
     ;
 
-array_index:
-      expression
-        { $$ = new ArrayIndexNode($1, nullptr); }
-    | range
-        { $$ = new ArrayIndexNode(nullptr, $1); }
+/* Список размерностей неограниченного массива */
+unconstrained_array_index_list:
+      discrete_subtype_mark RANGE '<' '>'
+        {
+            $$ = new ArrayIndexListNode(
+                new ArrayIndexNode(nullptr, nullptr));
+        }
+    | unconstrained_array_index_list ',' discrete_subtype_mark RANGE '<' '>'
+        {
+            $$ = ArrayIndexListNode::Append(
+                $1, new ArrayIndexNode(nullptr, nullptr));
+        }
     ;
+
+/* Описание одной размерности массива */
+array_index:
+      range
+        { $$ = new ArrayIndexNode(nullptr, $1); }
+    | discrete_subtype_mark
+        { $$ = new ArrayIndexNode(nullptr, nullptr); }
+    | discrete_subtype_mark RANGE range
+        { $$ = new ArrayIndexNode(nullptr, $3); }
+    ;
+
 
 /* Значения перечисления */
 enum_id_list:
@@ -347,26 +449,88 @@ record_field_list:
 
 /* Объявление обычной переменной */
 var_declaration:
-      var_list ':' var_type
-        { $$ = DeclarationNode::VarDeclaration(DeclarationNode::var_dec, $1, $3); }
-    | var_list ':' var_type ASSIGNMENT expression
-        { $$ = DeclarationNode::VarDeclarationAssignment(DeclarationNode::var_dec, $1, $3, $5); }
-    | var_list ':' ARRAY '(' array_index_list ')' OF var_type
+      var_list ':' STRING '(' range ')'
         {
-            TypeNode* array_type = new TypeNode(TypeNode::array_);
-            array_type->indexes = $5;
-            array_type->element_type = $8;
             $$ = DeclarationNode::VarDeclaration(
-                DeclarationNode::var_dec, $1, array_type);
+                DeclarationNode::var_dec,
+                $1,
+                new TypeNode(TypeNode::const_string)
+            );
+            $$->rng = $5;
+        }
+    | var_list ':' STRING '(' range ')' ASSIGNMENT expression
+        {
+            $$ = DeclarationNode::VarDeclarationAssignment(
+                DeclarationNode::var_dec,
+                $1,
+                new TypeNode(TypeNode::const_string),
+                $8
+            );
+            $$->rng = $5;
+        }
+    | var_list ':' var_type
+        {
+            $$ = DeclarationNode::VarDeclaration(
+                DeclarationNode::var_dec, $1, $3);
+        }
+    | var_list ':' var_type ASSIGNMENT expression
+        {
+            $$ = DeclarationNode::VarDeclarationAssignment(
+                DeclarationNode::var_dec, $1, $3, $5);
+        }
+    | var_list ':' array_type_definition
+        {
+            $$ = DeclarationNode::VarDeclaration(
+                DeclarationNode::var_dec, $1, $3);
+        }
+    | var_list ':' array_type_definition ASSIGNMENT expression
+        {
+            $$ = DeclarationNode::VarDeclarationAssignment(
+                DeclarationNode::var_dec, $1, $3, $5);
+        }
+		    | var_list ':' var_type RANGE range
+        {
+            $$ = DeclarationNode::VarDeclaration(
+                DeclarationNode::var_dec, $1, $3);
+            $$->rng = $5;
+        }
+    | var_list ':' var_type RANGE range ASSIGNMENT expression
+        {
+            $$ = DeclarationNode::VarDeclarationAssignment(
+                DeclarationNode::var_dec, $1, $3, $7);
+            $$->rng = $5;
         }
     ;
 
-/* Объявление константы: начальное значение обязательно */
 constant_declaration:
       var_list ':' CONSTANT var_type ASSIGNMENT expression
         {
             $$ = DeclarationNode::VarDeclarationAssignment(
                 DeclarationNode::var_dec, $1, $4, $6);
+            $$->is_constant = true;
+        }
+    | var_list ':' CONSTANT STRING '(' range ')' ASSIGNMENT expression
+        {
+            $$ = DeclarationNode::VarDeclarationAssignment(
+                DeclarationNode::var_dec,
+                $1,
+                new TypeNode(TypeNode::const_string),
+                $9
+            );
+            $$->rng = $6;
+            $$->is_constant = true;
+        }
+    | var_list ':' CONSTANT array_type_definition ASSIGNMENT expression
+        {
+            $$ = DeclarationNode::VarDeclarationAssignment(
+                DeclarationNode::var_dec, $1, $4, $6);
+            $$->is_constant = true;
+        }
+    | var_list ':' CONSTANT var_type RANGE range ASSIGNMENT expression
+        {
+            $$ = DeclarationNode::VarDeclarationAssignment(
+                DeclarationNode::var_dec, $1, $4, $8);
+            $$->rng = $6;
             $$->is_constant = true;
         }
     ;
@@ -415,19 +579,19 @@ func_param_list: param_declaration
                   { $$ = FuncParamListNode::Append($1, $3); }
                ;
 
-/* Список операторов может быть пустым.
-   Обработчики исключений в него не входят. */
-stmt_list_empty:
-      %empty
-        { $$ = nullptr; }
-    | stmt_list
-        { $$ = $1; }
-    ;
 
 /* Непустой список операторов */
 stmt_list : stmt { $$ = new StmtListNode($1); }
           | stmt_list stmt { $$ = StmtListNode::Append($1, $2); }
           ;
+
+/* Вызов процедуры */
+procedure_call_stmt:
+    postfix_expression ';'
+    {
+        $$ = StmtNode::StmtFromCallExpr($1);
+    }
+    ;
 
 /* Оператор */
 stmt:
@@ -437,16 +601,23 @@ stmt:
     | exit_stmt { $$ = $1; }
     | assignment_stmt { $$ = $1; }
     | case_stmt { $$ = $1; }
-    | dotted_name ';'
+	| procedure_call_stmt { $$ = $1; }
+	| raise_stmt { $$ = $1; }
+	| NULL_STMT ';'
     {
-        $$ = StmtNode::StmtFromIdAndExpr($1, nullptr);
+        $$ = nullptr;
     }
+    ;
 
-    | postfix_expression '(' argument_list ')' ';'
-    {
-        ExprNode* call = ExprNode::ExprFromApply($1, $3);
-        $$ = StmtNode::StmtFromCallExpr(call);
-    }
+raise_stmt:
+      RAISE ID ';'
+        {
+            $$ = StmtNode::StmtFromRaise($2);
+        }
+    | RAISE ';'
+        {
+            $$ = StmtNode::StmtFromRaise(nullptr);
+        }
     ;
 
 /* return */
@@ -462,21 +633,21 @@ loop_stmt: while_stmt {$$ = $1;}
 
 /* for по диапазону или типу */
 for_stmt:
-      FOR ID IN range LOOP stmt_list_empty END LOOP ';'
+      FOR ID IN range LOOP stmt_list END LOOP ';'
         {
             $$ = StmtNode::StmtFromForLoop($2, $4, $6);
         }
-    | FOR ID IN expression LOOP stmt_list_empty END LOOP ';'
+    | FOR ID IN expression LOOP stmt_list END LOOP ';'
         {
             $$ = StmtNode::StmtFromForLoop($2, NULL, $6);
         }
 ;
 /* while */
-while_stmt: WHILE expression LOOP stmt_list_empty END LOOP ';' {$$ = StmtNode:: StmtFromWhileLoop ($2,$4);}
+while_stmt: WHILE expression LOOP stmt_list END LOOP ';' {$$ = StmtNode:: StmtFromWhileLoop ($2,$4);}
           ;
 
 /* Простой loop */
-simple_loop_stmt: LOOP stmt_list_empty END LOOP ';' {$$ = StmtNode:: StmtFromSimpleLoop ($2);}
+simple_loop_stmt: LOOP stmt_list END LOOP ';' {$$ = StmtNode:: StmtFromSimpleLoop ($2);}
                 ;
 
 /* exit, с условием или без */
@@ -485,8 +656,8 @@ exit_stmt: EXIT ';' {$$ = StmtNode:: StmtFromExit (NULL);}
         ;
 
 /* if с elsif и без */
-if_stmt: IF expression THEN stmt_list_empty elsif_stmt_list else_stmt END IF ';'  {$$ = StmtNode:: StmtFromIfWithElsif ($2, $4, $5, $6);}
-        | IF expression THEN stmt_list_empty else_stmt END IF ';'       {$$ = StmtNode:: StmtFromIf ($2, $4, $5);}
+if_stmt: IF expression THEN stmt_list elsif_stmt_list else_stmt END IF ';'  {$$ = StmtNode:: StmtFromIfWithElsif ($2, $4, $5, $6);}
+        | IF expression THEN stmt_list else_stmt END IF ';'       {$$ = StmtNode:: StmtFromIf ($2, $4, $5);}
         ;
 
 /* case */
@@ -564,12 +735,12 @@ elsif_stmt_list: elsif_stmt { $$ = new ElsifStmtListNode($1); }
                 ;
 
 /* Одна ветвь elsif */
-elsif_stmt: ELSIF expression THEN stmt_list_empty      { $$ = new ElsifStmtNode($2, $4); }
+elsif_stmt: ELSIF expression THEN stmt_list      { $$ = new ElsifStmtNode($2, $4); }
           ;
 
 /* else, необязательный */
 else_stmt:     %empty  { $$ = 0; }
-         | ELSE stmt_list_empty     { $$ = new ElseStmtNode($2); }
+         | ELSE stmt_list     { $$ = new ElseStmtNode($2); }
          ;
 
 /* Присваивание */
@@ -632,55 +803,92 @@ named_argument:
         }
     ;
 
-/* Выражения: арифметика, сравнения и логика */
+/* Выражения */
 expression:
+      nonlogical_expression
+        { $$ = $1; }
+    | logical_and_expression
+        { $$ = $1; }
+    | logical_or_expression
+        { $$ = $1; }
+    | logical_xor_expression
+        { $$ = $1; }
+    ;
+
+logical_and_expression:
+      nonlogical_expression AND nonlogical_expression
+        {
+            $$ = ExprNode::ExprOperation(
+                ExprNode::expr_and_expr, $1, $3);
+        }
+    | logical_and_expression AND nonlogical_expression
+        {
+            $$ = ExprNode::ExprOperation(
+                ExprNode::expr_and_expr, $1, $3);
+        }
+    ;
+
+logical_or_expression:
+      nonlogical_expression OR nonlogical_expression
+        {
+            $$ = ExprNode::ExprOperation(
+                ExprNode::expr_or_expr, $1, $3);
+        }
+    | logical_or_expression OR nonlogical_expression
+        {
+            $$ = ExprNode::ExprOperation(
+                ExprNode::expr_or_expr, $1, $3);
+        }
+    ;
+
+logical_xor_expression:
+      nonlogical_expression XOR nonlogical_expression
+        {
+            $$ = ExprNode::ExprOperation(
+                ExprNode::expr_xor_expr, $1, $3);
+        }
+    | logical_xor_expression XOR nonlogical_expression
+        {
+            $$ = ExprNode::ExprOperation(
+                ExprNode::expr_xor_expr, $1, $3);
+        }
+    ;
+
+/* Арифметические операции и сравнения */
+nonlogical_expression:
       postfix_expression
         { $$ = $1; }
-
-    /* Арифметика */
-    | expression '+' expression
+    | nonlogical_expression '+' nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_plus_expr, $1, $3); }
-    | expression '-' expression
+    | nonlogical_expression '-' nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_minus_expr, $1, $3); }
-    | expression '*' expression
+    | nonlogical_expression '*' nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_mult_expr, $1, $3); }
-    | expression '/' expression
+    | nonlogical_expression '/' nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_div_expr, $1, $3); }
-    | expression MOD expression
+    | nonlogical_expression MOD nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_mod_expr, $1, $3); }
-    | expression REM expression
+    | nonlogical_expression REM nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_rem_expr, $1, $3); }
-
-    /* Сравнение */
-    | expression '>' expression
+    | nonlogical_expression '>' nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_more_expr, $1, $3); }
-    | expression '<' expression
+    | nonlogical_expression '<' nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_less_expr, $1, $3); }
-    | expression MORE_OR_EQUAL expression
+    | nonlogical_expression MORE_OR_EQUAL nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_more_equal_expr, $1, $3); }
-    | expression LESS_OR_EQUAL expression
+    | nonlogical_expression LESS_OR_EQUAL nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_less_equal_expr, $1, $3); }
-    | expression '=' expression
+    | nonlogical_expression '=' nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_equal_expr, $1, $3); }
-    | expression NOT_EQUAL expression
+    | nonlogical_expression NOT_EQUAL nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_not_equal_expr, $1, $3); }
-
-    /* Логические операции */
-    | expression OR expression
-        { $$ = ExprNode::ExprOperation(ExprNode::expr_or_expr, $1, $3); }
-    | expression AND expression
-        { $$ = ExprNode::ExprOperation(ExprNode::expr_and_expr, $1, $3); }
-    | expression XOR expression
-        { $$ = ExprNode::ExprOperation(ExprNode::expr_xor_expr, $1, $3); }
-
-    /* Унарные операции */
-    | NOT expression
+    | NOT nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::not_expr, $2, NULL); }
-    | ABS expression
+    | ABS nonlogical_expression
         { $$ = ExprNode::ExprOperation(ExprNode::expr_abs_expr, $2, NULL); }
-    | '-' expression %prec UMINUS
+    | '-' nonlogical_expression %prec UMINUS
         { $$ = ExprNode::ExprOperation(ExprNode::uminus_expr, $2, NULL); }
-;
+    ;
 
 /* Первичные выражения */
 primary_expression:
@@ -765,17 +973,45 @@ postfix_expression:
         }
 ;
 
+
 aggregate_list:
+      positional_aggregate_list
+      {
+          $$ = $1;
+      }
+    | named_argument_list
+      {
+          $$ = $1;
+      }
+    | expression ',' named_argument_list
+      {
+          $$ = new ExprListNode($1);
+
+          for (auto arg : *$3->exprs)
+              ExprListNode::Append($$, arg);
+      }
+    | positional_aggregate_list ',' named_argument_list
+      {
+          $$ = $1;
+
+          for (auto arg : *$3->exprs)
+              ExprListNode::Append($$, arg);
+      }
+    ;
+
+/* Список позиционных компонентов агрегата */
+positional_aggregate_list:
       expression ',' expression
       {
           $$ = new ExprListNode($1);
           $$ = ExprListNode::Append($$, $3);
       }
-    | aggregate_list ',' expression
+    | positional_aggregate_list ',' expression
       {
           $$ = ExprListNode::Append($1, $3);
       }
-;
+    ;
+
 
 /* Диапазон a .. b */
 range:

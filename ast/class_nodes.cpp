@@ -321,6 +321,15 @@ StmtNode* StmtNode::StmtFromExit(ExprNode* Expr) {
     return stmt;
 }
 
+// Создаёт оператор возбуждения исключения.
+StmtNode* StmtNode::StmtFromRaise(string* Name) {
+    StmtNode* stmt = new StmtNode();
+    stmt->NodeId = ++globNodeId;
+    stmt->Type = raise_;
+    stmt->Name = Name;
+    return stmt;
+}
+
 // Создаёт оператор присваивания.
 StmtNode* StmtNode::StmtFromAssigment(
     ExprNode* left,
@@ -335,20 +344,36 @@ StmtNode* StmtNode::StmtFromAssigment(
 }
 StmtNode* StmtNode::StmtFromCallExpr(ExprNode* expr)
 {
-    if (expr == nullptr || expr->Type != ExprNode::func_call)
+    if (expr == nullptr)
         return nullptr;
 
     StmtNode* node = new StmtNode();
+    node->NodeId = ++globNodeId;
     node->Type = id_;
-    node->Expr_list = expr->Expr_list;
 
-    if (expr->Left_operator != nullptr &&
-        expr->Left_operator->Type == ExprNode::id_)
+    // Вызов без аргументов: Print_Result;
+    if (expr->Type == ExprNode::id_)
     {
-        node->Name = expr->Left_operator->Name;
+        node->Name = expr->Name;
+        node->Expr_list = nullptr;
+        return node;
     }
 
-    return node;
+    // Вызов с аргументами: Print_Result(A, B);
+    if (expr->Type == ExprNode::func_call)
+    {
+        node->Expr_list = expr->Expr_list;
+
+        if (expr->Left_operator != nullptr &&
+            expr->Left_operator->Type == ExprNode::id_)
+        {
+            node->Name = expr->Left_operator->Name;
+        }
+
+        return node;
+    }
+
+    return nullptr;
 }
 
 // Создаёт список ветвей elsif.
@@ -709,7 +734,14 @@ void printTree(ProgramNode* root) {
             if (stmt->Type == StmtNode::assigment_) label = "Assignment";
             if (stmt->Type == StmtNode::id_) label = "Call: " + (stmt->Name ? *stmt->Name : string(""));
 			if (stmt->Type == StmtNode::case_) label = "Case statement";
-            
+            if (stmt->Type == StmtNode::raise_) {
+    label = "Raise exception";
+    if (stmt->Name) {
+        label += ": " + *stmt->Name;
+    }
+}
+			
+			
             cout << indent << label << " [id=" << stmt->NodeId << "]\n";
 
             if (stmt->else_stmt) stack.push({TraversalTask::ELSE_STMT, stmt->else_stmt, task.depth + 1});

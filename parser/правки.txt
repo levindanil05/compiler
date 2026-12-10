@@ -1,0 +1,4 @@
+для массивов
+не проходит type Vector is array (Integer range <>) of Float;
+не проходят анонимные массивы A : array (1 .. 5) of Character := "hello";
+не проходит pragma Ada_2022;

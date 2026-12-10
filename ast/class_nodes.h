@@ -174,7 +174,7 @@ class StmtNode : public Node {
 public:
     enum type {
         return_, whileloop, forloop, simpleLoop,
-        id_, if_, exit_, assigment_, case_
+        id_, if_, exit_, assigment_, case_, raise_
     };
 
     type Type;
@@ -198,6 +198,7 @@ public:
     static StmtNode* StmtFromIf(ExprNode* Expr, StmtListNode* list,
         ElseStmtNode* else_stmt);
     static StmtNode* StmtFromExit(ExprNode* Expr);
+	static StmtNode* StmtFromRaise(string* Name);
     static StmtNode* StmtFromAssigment(ExprNode* left, ExprNode* right);
     static StmtNode* StmtFromCase(ExprNode* Expr, StmtListNode* list);
     static StmtNode* StmtFromCallExpr(ExprNode* expr);
