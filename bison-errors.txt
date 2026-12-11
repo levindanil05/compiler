@@ -1,0 +1,665 @@
+parser/pars.y: warning: 57 shift/reduce conflicts [-Wconflicts-sr]
+parser/pars.y: warning: 2 reduce/reduce conflicts [-Wconflicts-rr]
+parser/pars.y: warning: reduce/reduce conflict on tokens '.', '(' [-Wcounterexamples]
+time limit exceeded: 6.000000
+  First example: context_list PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN ID • '.' ID '(' argument_list_empty ')' ';' exception_part_empty END ID ';' $end
+  First reduce derivation
+    $accept
+    ↳ 0: program                                                                                                                                                                                         $end
+         ↳ 1: context_list item_list
+                           ↳ 8: item
+                                ↳ 13: proc_implementation
+                                      ↳ 21: PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN stmt_list_empty                                                           exception_part_empty END ID ';'
+                                                                                               ↳ 58: stmt_list
+                                                                                                     ↳ 59: stmt
+                                                                                                           ↳ 63: dotted_name             '(' argument_list_empty ')' ';'
+                                                                                                                 ↳ 7: dotted_name '.' ID
+                                                                                                                      ↳ 6: ID •
+  Second example: context_list PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN ID • '.' ID ASSIGNMENT expression ';' exception_part_empty END ID ';' $end
+  Second reduce derivation
+    $accept
+    ↳ 0: program                                                                                                                                                                                            $end
+         ↳ 1: context_list item_list
+                           ↳ 8: item
+                                ↳ 13: proc_implementation
+                                      ↳ 21: PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN stmt_list_empty                                                              exception_part_empty END ID ';'
+                                                                                               ↳ 58: stmt_list
+                                                                                                     ↳ 59: stmt
+                                                                                                           ↳ 66: assigment_stmt
+                                                                                                                 ↳ 103: expression                ASSIGNMENT expression ';'
+                                                                                                                        ↳ 139: expression  '.' ID
+                                                                                                                               ↳ 119: ID •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  First example: context_list PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN ID • '\'' '(' expression ')' ASSIGNMENT expression ';' exception_part_empty END ID ';' $end
+  Shift derivation
+    $accept
+    ↳ 0: program                                                                                                                                                                                                $end
+         ↳ 1: context_list item_list
+                           ↳ 8: proc_implementation
+                                ↳ 21: PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN stmt_list_empty                                                                        exception_part_empty END ID ';'
+                                                                                         ↳ 58: stmt_list
+                                                                                               ↳ 59: stmt
+                                                                                                     ↳ 66: assigment_stmt
+                                                                                                           ↳ 103: expression                          ASSIGNMENT expression ';'
+                                                                                                                  ↳ 141: ID • '\'' '(' expression ')'
+  Second example: context_list PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN ID • '\'' ID ASSIGNMENT expression ';' exception_part_empty END ID ';' $end
+  Reduce derivation
+    $accept
+    ↳ 0: program                                                                                                                                                                                             $end
+         ↳ 1: context_list item_list
+                           ↳ 8: item
+                                ↳ 13: proc_implementation
+                                      ↳ 21: PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN stmt_list_empty                                                               exception_part_empty END ID ';'
+                                                                                               ↳ 58: stmt_list
+                                                                                                     ↳ 59: stmt
+                                                                                                           ↳ 66: assigment_stmt
+                                                                                                                 ↳ 103: expression                 ASSIGNMENT expression ';'
+                                                                                                                        ↳ 140: expression  '\'' ID
+                                                                                                                               ↳ 119: ID •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  First example: context_list PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN RETURN ID • '\'' '(' expression ')' ';' exception_part_empty END ID ';' $end
+  Shift derivation
+    $accept
+    ↳ 0: program                                                                                                                                                                                $end
+         ↳ 1: context_list item_list
+                           ↳ 8: item
+                                ↳ 13: proc_implementation
+                                      ↳ 21: PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN stmt_list_empty                                                  exception_part_empty END ID ';'
+                                                                                               ↳ 58: stmt_list
+                                                                                                     ↳ 59: return_stmt
+                                                                                                           ↳ 69: RETURN expression                          ';'
+                                                                                                                        ↳ 141: ID • '\'' '(' expression ')'
+  Second example: context_list PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN RETURN ID • '\'' ID ';' exception_part_empty END ID ';' $end
+  Reduce derivation
+    $accept
+    ↳ 0: program                                                                                                                                                                             $end
+         ↳ 1: context_list item_list
+                           ↳ 8: item
+                                ↳ 13: proc_implementation
+                                      ↳ 21: PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN stmt_list_empty                                               exception_part_empty END ID ';'
+                                                                                               ↳ 58: stmt_list
+                                                                                                     ↳ 59: stmt
+                                                                                                           ↳ 61: return_stmt
+                                                                                                                 ↳ 69: RETURN expression                 ';'
+                                                                                                                              ↳ 140: expression  '\'' ID
+                                                                                                                                     ↳ 119: ID •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: '-' expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 137: '-' expression
+               ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression              '(' argument_list ')'
+           ↳ 137: '-' expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: '-' expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 137: '-' expression
+               ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression              '.' ID
+           ↳ 137: '-' expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: '-' expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 137: '-' expression
+               ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression              '\'' ID
+           ↳ 137: '-' expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: NOT expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 135: NOT expression
+               ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression              '(' argument_list ')'
+           ↳ 135: NOT expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: NOT expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 135: NOT expression
+               ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression              '.' ID
+           ↳ 135: NOT expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: NOT expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 135: NOT expression
+               ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression              '\'' ID
+           ↳ 135: NOT expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: ABS expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 136: ABS expression
+               ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression              '(' argument_list ')'
+           ↳ 136: ABS expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: ABS expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 136: ABS expression
+               ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression              '.' ID
+           ↳ 136: ABS expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: ABS expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 136: ABS expression
+               ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression              '\'' ID
+           ↳ 136: ABS expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  First example: context_list PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN dotted_name '(' ID • '\'' '(' expression ')' ')' ';' exception_part_empty END ID ';' $end
+  Shift derivation
+    $accept
+    ↳ 0: program                                                                                                                                                                                                            $end
+         ↳ 1: context_list item_list
+                           ↳ 8: item
+                                ↳ 13: proc_implementation
+                                      ↳ 21: PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN stmt_list_empty                                                                              exception_part_empty END ID ';'
+                                                                                               ↳ 58: stmt
+                                                                                                     ↳ 63: dotted_name '(' argument_list_empty                                      ')' ';'
+                                                                                                                           ↳ 108: argument_list
+                                                                                                                                  ↳ 104: positional_argument_list
+                                                                                                                                         ↳ 109: expression
+                                                                                                                                                ↳ 141: ID • '\'' '(' expression ')'
+  Second example: context_list PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN dotted_name '(' ID • '\'' ID ')' ';' exception_part_empty END ID ';' $end
+  Reduce derivation
+    $accept
+    ↳ 0: program                                                                                                                                                                                                         $end
+         ↳ 1: context_list item_list
+                           ↳ 8: item
+                                ↳ 13: proc_implementation
+                                      ↳ 21: PROCEDURE ID IS declaration_list_empty BEGIN_TOKEN stmt_list_empty                                                                           exception_part_empty END ID ';'
+                                                                                               ↳ 58: stmt_list
+                                                                                                     ↳ 59: stmt
+                                                                                                           ↳ 63: dotted_name '(' argument_list_empty                             ')' ';'
+                                                                                                                                 ↳ 108: argument_list
+                                                                                                                                        ↳ 104: positional_argument_list
+                                                                                                                                               ↳ 109: expression
+                                                                                                                                                      ↳ 140: expression  '\'' ID
+                                                                                                                                                             ↳ 119: ID •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression OR expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 132: expression OR expression
+                         ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                        '(' argument_list ')'
+           ↳ 132: expression OR expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression OR expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 132: expression OR expression
+                         ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                        '.' ID
+           ↳ 132: expression OR expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression OR expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 132: expression OR expression
+                         ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                        '\'' ID
+           ↳ 132: expression OR expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression XOR expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 134: expression XOR expression
+                          ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                         '(' argument_list ')'
+           ↳ 134: expression XOR expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression XOR expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 134: expression XOR expression
+                          ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                         '.' ID
+           ↳ 134: expression XOR expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression XOR expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 134: expression XOR expression
+                          ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                         '\'' ID
+           ↳ 134: expression XOR expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression AND expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 133: expression AND expression
+                          ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                         '(' argument_list ')'
+           ↳ 133: expression AND expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression AND expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 133: expression AND expression
+                          ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                         '.' ID
+           ↳ 133: expression AND expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression AND expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 133: expression AND expression
+                          ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                         '\'' ID
+           ↳ 133: expression AND expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression '>' expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 126: expression '>' expression
+                          ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                         '(' argument_list ')'
+           ↳ 126: expression '>' expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression '>' expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 126: expression '>' expression
+                          ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                         '.' ID
+           ↳ 126: expression '>' expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression '>' expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 126: expression '>' expression
+                          ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                         '\'' ID
+           ↳ 126: expression '>' expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression '<' expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 127: expression '<' expression
+                          ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                         '(' argument_list ')'
+           ↳ 127: expression '<' expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression '<' expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 127: expression '<' expression
+                          ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                         '.' ID
+           ↳ 127: expression '<' expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression '<' expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 127: expression '<' expression
+                          ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                         '\'' ID
+           ↳ 127: expression '<' expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression MORE_OR_EQUAL expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 128: expression MORE_OR_EQUAL expression
+                                    ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                                   '(' argument_list ')'
+           ↳ 128: expression MORE_OR_EQUAL expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression MORE_OR_EQUAL expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 128: expression MORE_OR_EQUAL expression
+                                    ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                                   '.' ID
+           ↳ 128: expression MORE_OR_EQUAL expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression MORE_OR_EQUAL expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 128: expression MORE_OR_EQUAL expression
+                                    ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                                   '\'' ID
+           ↳ 128: expression MORE_OR_EQUAL expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression LESS_OR_EQUAL expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 129: expression LESS_OR_EQUAL expression
+                                    ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                                   '(' argument_list ')'
+           ↳ 129: expression LESS_OR_EQUAL expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression LESS_OR_EQUAL expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 129: expression LESS_OR_EQUAL expression
+                                    ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                                   '.' ID
+           ↳ 129: expression LESS_OR_EQUAL expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression LESS_OR_EQUAL expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 129: expression LESS_OR_EQUAL expression
+                                    ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                                   '\'' ID
+           ↳ 129: expression LESS_OR_EQUAL expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression '=' expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 130: expression '=' expression
+                          ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                         '(' argument_list ')'
+           ↳ 130: expression '=' expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression '=' expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 130: expression '=' expression
+                          ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                         '.' ID
+           ↳ 130: expression '=' expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression '=' expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 130: expression '=' expression
+                          ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                         '\'' ID
+           ↳ 130: expression '=' expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression NOT_EQUAL expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 131: expression NOT_EQUAL expression
+                                ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                               '(' argument_list ')'
+           ↳ 131: expression NOT_EQUAL expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression NOT_EQUAL expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 131: expression NOT_EQUAL expression
+                                ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                               '.' ID
+           ↳ 131: expression NOT_EQUAL expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression NOT_EQUAL expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 131: expression NOT_EQUAL expression
+                                ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                               '\'' ID
+           ↳ 131: expression NOT_EQUAL expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression '+' expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 120: expression '+' expression
+                          ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                         '(' argument_list ')'
+           ↳ 120: expression '+' expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression '+' expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 120: expression '+' expression
+                          ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                         '.' ID
+           ↳ 120: expression '+' expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression '+' expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 120: expression '+' expression
+                          ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                         '\'' ID
+           ↳ 120: expression '+' expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression '-' expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 121: expression '-' expression
+                          ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                         '(' argument_list ')'
+           ↳ 121: expression '-' expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression '-' expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 121: expression '-' expression
+                          ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                         '.' ID
+           ↳ 121: expression '-' expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression '-' expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 121: expression '-' expression
+                          ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                         '\'' ID
+           ↳ 121: expression '-' expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression '*' expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 122: expression '*' expression
+                          ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                         '(' argument_list ')'
+           ↳ 122: expression '*' expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression '*' expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 122: expression '*' expression
+                          ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                         '.' ID
+           ↳ 122: expression '*' expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression '*' expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 122: expression '*' expression
+                          ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                         '\'' ID
+           ↳ 122: expression '*' expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression '/' expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 123: expression '/' expression
+                          ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                         '(' argument_list ')'
+           ↳ 123: expression '/' expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression '/' expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 123: expression '/' expression
+                          ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                         '.' ID
+           ↳ 123: expression '/' expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression '/' expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 123: expression '/' expression
+                          ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                         '\'' ID
+           ↳ 123: expression '/' expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression MOD expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 124: expression MOD expression
+                          ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                         '(' argument_list ')'
+           ↳ 124: expression MOD expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression MOD expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 124: expression MOD expression
+                          ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                         '.' ID
+           ↳ 124: expression MOD expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression MOD expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 124: expression MOD expression
+                          ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                         '\'' ID
+           ↳ 124: expression MOD expression •
+parser/pars.y: warning: shift/reduce conflict on token '(' [-Wcounterexamples]
+  Example: expression REM expression • '(' argument_list ')'
+  Shift derivation
+    expression
+    ↳ 125: expression REM expression
+                          ↳ 138: expression • '(' argument_list ')'
+  Reduce derivation
+    expression
+    ↳ 138: expression                         '(' argument_list ')'
+           ↳ 125: expression REM expression •
+parser/pars.y: warning: shift/reduce conflict on token '.' [-Wcounterexamples]
+  Example: expression REM expression • '.' ID
+  Shift derivation
+    expression
+    ↳ 125: expression REM expression
+                          ↳ 139: expression • '.' ID
+  Reduce derivation
+    expression
+    ↳ 139: expression                         '.' ID
+           ↳ 125: expression REM expression •
+parser/pars.y: warning: shift/reduce conflict on token '\'' [-Wcounterexamples]
+  Example: expression REM expression • '\'' ID
+  Shift derivation
+    expression
+    ↳ 125: expression REM expression
+                          ↳ 140: expression • '\'' ID
+  Reduce derivation
+    expression
+    ↳ 140: expression                         '\'' ID
+           ↳ 125: expression REM expression •
+parser/pars.y:85.1-6: warning: useless associativity for UMINUS, use %precedence [-Wprecedence]
+   85 | %right UMINUS
+      | ^~~~~~
+parser/pars.y:86.1-6: warning: useless associativity for NOT, use %precedence [-Wprecedence]
+   86 | %right NOT ABS
+      | ^~~~~~
+parser/pars.y:86.1-6: warning: useless associativity for ABS, use %precedence [-Wprecedence]
+   86 | %right NOT ABS
+      | ^~~~~~

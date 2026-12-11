@@ -1,0 +1,2276 @@
+WITH                 with
+ID                   Ada
+.                    .
+ID                   Text_IO
+;                    ;
+USE                  use
+ID                   Ada
+.                    .
+ID                   Text_IO
+;                    ;
+WITH                 with
+ID                   Ada
+.                    .
+ID                   Integer_Text_IO
+;                    ;
+USE                  use
+ID                   Ada
+.                    .
+ID                   Integer_Text_IO
+;                    ;
+WITH                 with
+ID                   Ada
+.                    .
+ID                   Float_Text_IO
+;                    ;
+USE                  use
+ID                   Ada
+.                    .
+ID                   Float_Text_IO
+;                    ;
+WITH                 with
+ID                   Ada
+.                    .
+ID                   Strings
+.                    .
+ID                   Fixed
+;                    ;
+USE                  use
+ID                   Ada
+.                    .
+ID                   Strings
+.                    .
+ID                   Fixed
+;                    ;
+WITH                 with
+ID                   Ada
+.                    .
+ID                   Numerics
+.                    .
+ID                   Elementary_Functions
+;                    ;
+USE                  use
+ID                   Ada
+.                    .
+ID                   Numerics
+.                    .
+ID                   Elementary_Functions
+;                    ;
+PROCEDURE            procedure
+ID                   Factory_Simulator_Test
+IS                   is
+TYPE                 type
+ID                   Part_Kind
+IS                   is
+(                    (
+ID                   Gear
+,                    ,
+ID                   Shaft
+,                    ,
+ID                   Bearing
+,                    ,
+ID                   Bolt
+,                    ,
+ID                   Nut
+,                    ,
+ID                   Washer
+,                    ,
+ID                   Spring
+,                    ,
+ID                   Valve
+,                    ,
+ID                   Piston
+,                    ,
+ID                   Cylinder
+,                    ,
+ID                   Rotor
+,                    ,
+ID                   Stator
+,                    ,
+ID                   Coil
+,                    ,
+ID                   Core
+,                    ,
+ID                   Magnet
+,                    ,
+ID                   Sensor
+,                    ,
+ID                   Actuator
+,                    ,
+ID                   Relay
+,                    ,
+ID                   Switch
+,                    ,
+ID                   Fuse
+,                    ,
+ID                   Wire
+,                    ,
+ID                   Cable
+,                    ,
+ID                   Connector
+,                    ,
+ID                   Terminal
+,                    ,
+ID                   Board
+,                    ,
+ID                   Chip
+,                    ,
+ID                   Resistor
+,                    ,
+ID                   Capacitor
+,                    ,
+ID                   Diode
+,                    ,
+ID                   Transistor
+)                    )
+;                    ;
+TYPE                 type
+ID                   Status_Type
+IS                   is
+(                    (
+ID                   Idle
+,                    ,
+ID                   Running
+,                    ,
+ID                   Error
+,                    ,
+ID                   Maintenance
+,                    ,
+ID                   Offline
+,                    ,
+ID                   Unknown
+)                    )
+;                    ;
+TYPE                 type
+ID                   Station_ID
+IS                   is
+RANGE                range
+CONST_INTEGER        1
+DOUBLE_DOT           ..
+CONST_INTEGER        50
+;                    ;
+TYPE                 type
+ID                   Matrix_Index
+IS                   is
+RANGE                range
+CONST_INTEGER        1
+DOUBLE_DOT           ..
+CONST_INTEGER        20
+;                    ;
+TYPE                 type
+ID                   Station_Record
+IS                   is
+RECORD               record
+ID                   ID
+:                    :
+ID                   Station_ID
+;                    ;
+ID                   Kind
+:                    :
+ID                   Part_Kind
+;                    ;
+ID                   Status
+:                    :
+ID                   Status_Type
+;                    ;
+ID                   Efficiency
+:                    :
+FLOAT                float
+;                    ;
+ID                   Load
+:                    :
+INTEGER              integer
+;                    ;
+END                  end
+RECORD               record
+;                    ;
+TYPE                 type
+ID                   Station_Array
+IS                   is
+ARRAY                array
+(                    (
+ID                   Station_ID
+)                    )
+OF                   of
+ID                   Station_Record
+;                    ;
+TYPE                 type
+ID                   Matrix_Type
+IS                   is
+ARRAY                array
+(                    (
+ID                   Matrix_Index
+,                    ,
+ID                   Matrix_Index
+)                    )
+OF                   of
+FLOAT                float
+;                    ;
+TYPE                 type
+ID                   Config_Array
+IS                   is
+ARRAY                array
+(                    (
+CONST_INTEGER        1
+DOUBLE_DOT           ..
+CONST_INTEGER        50
+)                    )
+OF                   of
+INTEGER              integer
+;                    ;
+ID                   Default_Config
+:                    :
+CONSTANT             constant
+ID                   Config_Array
+ASSIGNMENT           :=
+(                    (
+CONST_INTEGER        10
+,                    ,
+CONST_INTEGER        20
+,                    ,
+CONST_INTEGER        30
+,                    ,
+CONST_INTEGER        40
+,                    ,
+CONST_INTEGER        50
+,                    ,
+CONST_INTEGER        60
+,                    ,
+CONST_INTEGER        70
+,                    ,
+CONST_INTEGER        80
+,                    ,
+CONST_INTEGER        90
+,                    ,
+CONST_INTEGER        100
+,                    ,
+CONST_INTEGER        11
+,                    ,
+CONST_INTEGER        21
+,                    ,
+CONST_INTEGER        31
+,                    ,
+CONST_INTEGER        41
+,                    ,
+CONST_INTEGER        51
+,                    ,
+CONST_INTEGER        61
+,                    ,
+CONST_INTEGER        71
+,                    ,
+CONST_INTEGER        81
+,                    ,
+CONST_INTEGER        91
+,                    ,
+CONST_INTEGER        101
+,                    ,
+CONST_INTEGER        12
+,                    ,
+CONST_INTEGER        22
+,                    ,
+CONST_INTEGER        32
+,                    ,
+CONST_INTEGER        42
+,                    ,
+CONST_INTEGER        52
+,                    ,
+CONST_INTEGER        62
+,                    ,
+CONST_INTEGER        72
+,                    ,
+CONST_INTEGER        82
+,                    ,
+CONST_INTEGER        92
+,                    ,
+CONST_INTEGER        102
+,                    ,
+CONST_INTEGER        13
+,                    ,
+CONST_INTEGER        23
+,                    ,
+CONST_INTEGER        33
+,                    ,
+CONST_INTEGER        43
+,                    ,
+CONST_INTEGER        53
+,                    ,
+CONST_INTEGER        63
+,                    ,
+CONST_INTEGER        73
+,                    ,
+CONST_INTEGER        83
+,                    ,
+CONST_INTEGER        93
+,                    ,
+CONST_INTEGER        103
+,                    ,
+CONST_INTEGER        14
+,                    ,
+CONST_INTEGER        24
+,                    ,
+CONST_INTEGER        34
+,                    ,
+CONST_INTEGER        44
+,                    ,
+CONST_INTEGER        54
+,                    ,
+CONST_INTEGER        64
+,                    ,
+CONST_INTEGER        74
+,                    ,
+CONST_INTEGER        84
+,                    ,
+CONST_INTEGER        94
+,                    ,
+CONST_INTEGER        104
+)                    )
+;                    ;
+FUNCTION             function
+ID                   Get_Base_Weight
+(                    (
+ID                   P
+:                    :
+ID                   Part_Kind
+)                    )
+RETURN               return
+FLOAT                float
+IS                   is
+BEGIN_TOKEN          begin
+CASE                 case
+ID                   P
+IS                   is
+WHEN                 when
+ID                   Gear
+ARROW                =>
+RETURN               return
+CONST_FLOAT          1.25
+;                    ;
+WHEN                 when
+ID                   Shaft
+ARROW                =>
+RETURN               return
+CONST_FLOAT          3.4
+;                    ;
+WHEN                 when
+ID                   Bearing
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.85
+;                    ;
+WHEN                 when
+ID                   Bolt
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.12
+;                    ;
+WHEN                 when
+ID                   Nut
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.05
+;                    ;
+WHEN                 when
+ID                   Washer
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.02
+;                    ;
+WHEN                 when
+ID                   Spring
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.15
+;                    ;
+WHEN                 when
+ID                   Valve
+ARROW                =>
+RETURN               return
+CONST_FLOAT          2.1
+;                    ;
+WHEN                 when
+ID                   Piston
+ARROW                =>
+RETURN               return
+CONST_FLOAT          4.5
+;                    ;
+WHEN                 when
+ID                   Cylinder
+ARROW                =>
+RETURN               return
+CONST_FLOAT          8.3
+;                    ;
+WHEN                 when
+ID                   Rotor
+ARROW                =>
+RETURN               return
+CONST_FLOAT          5.6
+;                    ;
+WHEN                 when
+ID                   Stator
+ARROW                =>
+RETURN               return
+CONST_FLOAT          6.2
+;                    ;
+WHEN                 when
+ID                   Coil
+ARROW                =>
+RETURN               return
+CONST_FLOAT          1.8
+;                    ;
+WHEN                 when
+ID                   Core
+ARROW                =>
+RETURN               return
+CONST_FLOAT          3.1
+;                    ;
+WHEN                 when
+ID                   Magnet
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.95
+;                    ;
+WHEN                 when
+ID                   Sensor
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.35
+;                    ;
+WHEN                 when
+ID                   Actuator
+ARROW                =>
+RETURN               return
+CONST_FLOAT          2.75
+;                    ;
+WHEN                 when
+ID                   Relay
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.45
+;                    ;
+WHEN                 when
+ID                   Switch
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.25
+;                    ;
+WHEN                 when
+ID                   Fuse
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.1
+;                    ;
+WHEN                 when
+ID                   Wire
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.08
+;                    ;
+WHEN                 when
+ID                   Cable
+ARROW                =>
+RETURN               return
+CONST_FLOAT          1.5
+;                    ;
+WHEN                 when
+ID                   Connector
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.3
+;                    ;
+WHEN                 when
+ID                   Terminal
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.15
+;                    ;
+WHEN                 when
+ID                   Board
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.55
+;                    ;
+WHEN                 when
+ID                   Chip
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.01
+;                    ;
+WHEN                 when
+ID                   Resistor
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.005
+;                    ;
+WHEN                 when
+ID                   Capacitor
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.01
+;                    ;
+WHEN                 when
+ID                   Diode
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.008
+;                    ;
+WHEN                 when
+ID                   Transistor
+ARROW                =>
+RETURN               return
+CONST_FLOAT          0.012
+;                    ;
+END                  end
+CASE                 case
+;                    ;
+END                  end
+ID                   Get_Base_Weight
+;                    ;
+FUNCTION             function
+ID                   Status_To_String
+(                    (
+ID                   S
+:                    :
+ID                   Status_Type
+)                    )
+RETURN               return
+STRING               string
+IS                   is
+BEGIN_TOKEN          begin
+CASE                 case
+ID                   S
+IS                   is
+WHEN                 when
+ID                   Idle
+ARROW                =>
+RETURN               return
+CONST_STRING         IDLE       
+;                    ;
+WHEN                 when
+ID                   Running
+ARROW                =>
+RETURN               return
+CONST_STRING         RUNNING    
+;                    ;
+WHEN                 when
+ID                   Error
+ARROW                =>
+RETURN               return
+CONST_STRING         ERROR      
+;                    ;
+WHEN                 when
+ID                   Maintenance
+ARROW                =>
+RETURN               return
+CONST_STRING         MAINTENANCE
+;                    ;
+WHEN                 when
+ID                   Offline
+ARROW                =>
+RETURN               return
+CONST_STRING         OFFLINE    
+;                    ;
+WHEN                 when
+ID                   Unknown
+ARROW                =>
+RETURN               return
+CONST_STRING         UNKNOWN    
+;                    ;
+END                  end
+CASE                 case
+;                    ;
+END                  end
+ID                   Status_To_String
+;                    ;
+PROCEDURE            procedure
+ID                   Initialize_Matrix
+(                    (
+ID                   M
+:                    :
+OUT                  out
+ID                   Matrix_Type
+;                    ;
+ID                   Val
+:                    :
+FLOAT                float
+)                    )
+IS                   is
+BEGIN_TOKEN          begin
+FOR                  for
+ID                   I
+IN                   in
+ID                   Matrix_Index
+LOOP                 loop
+FOR                  for
+ID                   J
+IN                   in
+ID                   Matrix_Index
+LOOP                 loop
+ID                   M
+(                    (
+ID                   I
+,                    ,
+ID                   J
+)                    )
+ASSIGNMENT           :=
+ID                   Val
+;                    ;
+END                  end
+LOOP                 loop
+;                    ;
+END                  end
+LOOP                 loop
+;                    ;
+END                  end
+ID                   Initialize_Matrix
+;                    ;
+PROCEDURE            procedure
+ID                   Multiply_Matrices
+(                    (
+ID                   A
+,                    ,
+ID                   B
+:                    :
+IN                   in
+ID                   Matrix_Type
+;                    ;
+ID                   C
+:                    :
+OUT                  out
+ID                   Matrix_Type
+)                    )
+IS                   is
+ID                   Temp_Sum
+:                    :
+FLOAT                float
+;                    ;
+BEGIN_TOKEN          begin
+FOR                  for
+ID                   I
+IN                   in
+ID                   Matrix_Index
+LOOP                 loop
+FOR                  for
+ID                   J
+IN                   in
+ID                   Matrix_Index
+LOOP                 loop
+ID                   Temp_Sum
+ASSIGNMENT           :=
+CONST_FLOAT          0
+;                    ;
+FOR                  for
+ID                   K
+IN                   in
+ID                   Matrix_Index
+LOOP                 loop
+ID                   Temp_Sum
+ASSIGNMENT           :=
+ID                   Temp_Sum
++                    +
+ID                   A
+(                    (
+ID                   I
+,                    ,
+ID                   K
+)                    )
+*                    *
+ID                   B
+(                    (
+ID                   K
+,                    ,
+ID                   J
+)                    )
+;                    ;
+END                  end
+LOOP                 loop
+;                    ;
+ID                   C
+(                    (
+ID                   I
+,                    ,
+ID                   J
+)                    )
+ASSIGNMENT           :=
+ID                   Temp_Sum
+;                    ;
+END                  end
+LOOP                 loop
+;                    ;
+END                  end
+LOOP                 loop
+;                    ;
+END                  end
+ID                   Multiply_Matrices
+;                    ;
+PROCEDURE            procedure
+ID                   Assign_Priority
+(                    (
+ID                   ID
+:                    :
+ID                   Station_ID
+;                    ;
+ID                   Priority
+:                    :
+OUT                  out
+INTEGER              integer
+)                    )
+IS                   is
+BEGIN_TOKEN          begin
+IF                   if
+ID                   ID
+=                    =
+CONST_INTEGER        1
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        10
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        2
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        12
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        3
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        14
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        4
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        16
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        5
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        18
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        6
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        20
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        7
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        22
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        8
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        24
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        9
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        26
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        10
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        28
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        11
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        30
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        12
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        32
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        13
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        34
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        14
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        36
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        15
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        38
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        16
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        40
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        17
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        42
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        18
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        44
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        19
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        46
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        20
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        48
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        21
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        50
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        22
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        52
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        23
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        54
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        24
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        56
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        25
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        58
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        26
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        60
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        27
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        62
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        28
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        64
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        29
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        66
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        30
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        68
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        31
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        70
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        32
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        72
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        33
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        74
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        34
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        76
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        35
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        78
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        36
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        80
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        37
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        82
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        38
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        84
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        39
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        86
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        40
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        88
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        41
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        90
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        42
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        92
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        43
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        94
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        44
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        96
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        45
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        98
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        46
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        100
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        47
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        102
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        48
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        104
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        49
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        106
+;                    ;
+ELSIF                elsif
+ID                   ID
+=                    =
+CONST_INTEGER        50
+THEN                 then
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        108
+;                    ;
+ELSE                 else
+ID                   Priority
+ASSIGNMENT           :=
+CONST_INTEGER        0
+;                    ;
+END                  end
+IF                   if
+;                    ;
+END                  end
+ID                   Assign_Priority
+;                    ;
+ID                   Stations
+:                    :
+ID                   Station_Array
+;                    ;
+ID                   Mat_A
+,                    ,
+ID                   Mat_B
+,                    ,
+ID                   Mat_C
+:                    :
+ID                   Matrix_Type
+;                    ;
+ID                   Current_Priority
+:                    :
+INTEGER              integer
+;                    ;
+ID                   Total_Weight
+:                    :
+FLOAT                float
+ASSIGNMENT           :=
+CONST_FLOAT          0
+;                    ;
+BEGIN_TOKEN          begin
+ID                   Put_Line
+(                    (
+CONST_STRING         === FACTORY SIMULATOR TEST STARTED ===
+)                    )
+;                    ;
+FOR                  for
+ID                   I
+IN                   in
+ID                   Station_ID
+LOOP                 loop
+ID                   Stations
+(                    (
+ID                   I
+)                    )
+.                    .
+ID                   ID
+ASSIGNMENT           :=
+ID                   I
+;                    ;
+ID                   Stations
+(                    (
+ID                   I
+)                    )
+.                    .
+ID                   Kind
+ASSIGNMENT           :=
+ID                   Part_Kind
+'                    '
+ID                   Val
+(                    (
+(                    (
+INTEGER              integer
+(                    (
+ID                   I
+)                    )
+MOD                  mod
+CONST_INTEGER        30
+)                    )
+)                    )
+;                    ;
+ID                   Stations
+(                    (
+ID                   I
+)                    )
+.                    .
+ID                   Status
+ASSIGNMENT           :=
+ID                   Running
+;                    ;
+ID                   Stations
+(                    (
+ID                   I
+)                    )
+.                    .
+ID                   Efficiency
+ASSIGNMENT           :=
+FLOAT                float
+(                    (
+ID                   I
+)                    )
+*                    *
+CONST_FLOAT          1.5
+;                    ;
+ID                   Stations
+(                    (
+ID                   I
+)                    )
+.                    .
+ID                   Load
+ASSIGNMENT           :=
+ID                   Default_Config
+(                    (
+INTEGER              integer
+(                    (
+ID                   I
+)                    )
+)                    )
+;                    ;
+END                  end
+LOOP                 loop
+;                    ;
+ID                   Initialize_Matrix
+(                    (
+ID                   Mat_A
+,                    ,
+CONST_FLOAT          1.05
+)                    )
+;                    ;
+ID                   Initialize_Matrix
+(                    (
+ID                   Mat_B
+,                    ,
+CONST_FLOAT          0.95
+)                    )
+;                    ;
+ID                   Multiply_Matrices
+(                    (
+ID                   Mat_A
+,                    ,
+ID                   Mat_B
+,                    ,
+ID                   Mat_C
+)                    )
+;                    ;
+ID                   Put_Line
+(                    (
+CONST_STRING         Processing stations...
+)                    )
+;                    ;
+FOR                  for
+ID                   I
+IN                   in
+ID                   Station_ID
+LOOP                 loop
+ID                   Assign_Priority
+(                    (
+ID                   I
+,                    ,
+ID                   Current_Priority
+)                    )
+;                    ;
+IF                   if
+ID                   Stations
+(                    (
+ID                   I
+)                    )
+.                    .
+ID                   Status
+=                    =
+ID                   Running
+THEN                 then
+ID                   Total_Weight
+ASSIGNMENT           :=
+ID                   Total_Weight
++                    +
+ID                   Get_Base_Weight
+(                    (
+ID                   Stations
+(                    (
+ID                   I
+)                    )
+.                    .
+ID                   Kind
+)                    )
+;                    ;
+FOR                  for
+ID                   J
+IN                   in
+CONST_INTEGER        1
+DOUBLE_DOT           ..
+CONST_INTEGER        10
+LOOP                 loop
+ID                   Stations
+(                    (
+ID                   I
+)                    )
+.                    .
+ID                   Efficiency
+ASSIGNMENT           :=
+ID                   Stations
+(                    (
+ID                   I
+)                    )
+.                    .
+ID                   Efficiency
+*                    *
+CONST_FLOAT          1.01
+;                    ;
+IF                   if
+ID                   Stations
+(                    (
+ID                   I
+)                    )
+.                    .
+ID                   Efficiency
+>                    >
+CONST_FLOAT          150
+THEN                 then
+ID                   Stations
+(                    (
+ID                   I
+)                    )
+.                    .
+ID                   Status
+ASSIGNMENT           :=
+ID                   Maintenance
+;                    ;
+EXIT                 exit
+;                    ;
+END                  end
+IF                   if
+;                    ;
+END                  end
+LOOP                 loop
+;                    ;
+END                  end
+IF                   if
+;                    ;
+IF                   if
+INTEGER              integer
+(                    (
+ID                   I
+)                    )
+MOD                  mod
+CONST_INTEGER        10
+=                    =
+CONST_INTEGER        0
+THEN                 then
+ID                   Put
+(                    (
+CONST_STRING         Station 
+)                    )
+;                    ;
+ID                   Put
+(                    (
+INTEGER              integer
+(                    (
+ID                   I
+)                    )
+,                    ,
+ID                   Width
+ARROW                =>
+CONST_INTEGER        3
+)                    )
+;                    ;
+ID                   Put
+(                    (
+CONST_STRING          | Priority: 
+)                    )
+;                    ;
+ID                   Put
+(                    (
+ID                   Current_Priority
+,                    ,
+ID                   Width
+ARROW                =>
+CONST_INTEGER        4
+)                    )
+;                    ;
+ID                   Put
+(                    (
+CONST_STRING          | Status: 
+)                    )
+;                    ;
+ID                   Put_Line
+(                    (
+ID                   Status_To_String
+(                    (
+ID                   Stations
+(                    (
+ID                   I
+)                    )
+.                    .
+ID                   Status
+)                    )
+)                    )
+;                    ;
+END                  end
+IF                   if
+;                    ;
+END                  end
+LOOP                 loop
+;                    ;
+ID                   Put
+(                    (
+CONST_STRING         Total calculated weight: 
+)                    )
+;                    ;
+ID                   Put
+(                    (
+ID                   Total_Weight
+,                    ,
+ID                   Fore
+ARROW                =>
+CONST_INTEGER        5
+,                    ,
+ID                   Aft
+ARROW                =>
+CONST_INTEGER        3
+,                    ,
+ID                   Exp
+ARROW                =>
+CONST_INTEGER        0
+)                    )
+;                    ;
+ID                   New_Line
+;                    ;
+ID                   Put_Line
+(                    (
+CONST_STRING         === FACTORY SIMULATOR TEST COMPLETED ===
+)                    )
+;                    ;
+EXCEPTION            exception
+WHEN                 when
+ID                   Constraint_Error
+ARROW                =>
+ID                   Put_Line
+(                    (
+CONST_STRING         FATAL: Constraint Error occurred during simulation.
+)                    )
+;                    ;
+WHEN                 when
+ID                   Program_Error
+ARROW                =>
+ID                   Put_Line
+(                    (
+CONST_STRING         FATAL: Program Error detected.
+)                    )
+;                    ;
+WHEN                 when
+ID                   Storage_Error
+ARROW                =>
+ID                   Put_Line
+(                    (
+CONST_STRING         FATAL: Out of memory.
+)                    )
+;                    ;
+WHEN                 when
+OTHERS               others
+ARROW                =>
+ID                   Put_Line
+(                    (
+CONST_STRING         FATAL: Unknown exception caught.
+)                    )
+;                    ;
+END                  end
+ID                   Factory_Simulator_Test
+;                    ;
+
+=== Abstract Syntax Tree ===
+Program [id=1025]
+  Procedure implementation: Factory_Simulator_Test [id=1023]
+    Type declaration [id=1]
+      Name: Part_Kind
+    Type declaration [id=3]
+      Name: Status_Type
+    Type declaration [id=7]
+      Name: Station_ID
+      Range [id=6]
+        Integer: 1 [id=4]
+        Integer: 50 [id=5]
+    Type declaration [id=11]
+      Name: Matrix_Index
+      Range [id=10]
+        Integer: 1 [id=8]
+        Integer: 20 [id=9]
+    Type declaration [id=33]
+      Name: Station_Record
+    Type declaration [id=39]
+      Name: Station_Array
+      Type: Array [id=38]
+    Type declaration [id=47]
+      Name: Matrix_Type
+      Type: Array [id=46]
+    Type declaration [id=55]
+      Name: Config_Array
+      Type: Array [id=54]
+    Variable declaration [id=111]
+      Variable: Default_Config
+      Type: Config_Array [id=58]
+      Expression list [id=110]
+        Integer: 10 [id=59]
+        Integer: 20 [id=60]
+        Integer: 30 [id=62]
+        Integer: 40 [id=63]
+        Integer: 50 [id=64]
+        Integer: 60 [id=65]
+        Integer: 70 [id=66]
+        Integer: 80 [id=67]
+        Integer: 90 [id=68]
+        Integer: 100 [id=69]
+        Integer: 11 [id=70]
+        Integer: 21 [id=71]
+        Integer: 31 [id=72]
+        Integer: 41 [id=73]
+        Integer: 51 [id=74]
+        Integer: 61 [id=75]
+        Integer: 71 [id=76]
+        Integer: 81 [id=77]
+        Integer: 91 [id=78]
+        Integer: 101 [id=79]
+        Integer: 12 [id=80]
+        Integer: 22 [id=81]
+        Integer: 32 [id=82]
+        Integer: 42 [id=83]
+        Integer: 52 [id=84]
+        Integer: 62 [id=85]
+        Integer: 72 [id=86]
+        Integer: 82 [id=87]
+        Integer: 92 [id=88]
+        Integer: 102 [id=89]
+        Integer: 13 [id=90]
+        Integer: 23 [id=91]
+        Integer: 33 [id=92]
+        Integer: 43 [id=93]
+        Integer: 53 [id=94]
+        Integer: 63 [id=95]
+        Integer: 73 [id=96]
+        Integer: 83 [id=97]
+        Integer: 93 [id=98]
+        Integer: 103 [id=99]
+        Integer: 14 [id=100]
+        Integer: 24 [id=101]
+        Integer: 34 [id=102]
+        Integer: 44 [id=103]
+        Integer: 54 [id=104]
+        Integer: 64 [id=105]
+        Integer: 74 [id=106]
+        Integer: 84 [id=107]
+        Integer: 94 [id=108]
+        Integer: 104 [id=109]
+    Function implementation: Get_Base_Weight [id=241]
+      Variable declaration [id=115]
+        Variable: P
+        Type: Part_Kind [id=114]
+      Type: Float [id=117]
+      Case statement [id=239]
+        Identifier: P [id=118]
+        Return [id=121]
+          Float: 1.250000 [id=120]
+        Return [id=125]
+          Float: 3.400000 [id=124]
+        Return [id=129]
+          Float: 0.850000 [id=128]
+        Return [id=133]
+          Float: 0.120000 [id=132]
+        Return [id=137]
+          Float: 0.050000 [id=136]
+        Return [id=141]
+          Float: 0.020000 [id=140]
+        Return [id=145]
+          Float: 0.150000 [id=144]
+        Return [id=149]
+          Float: 2.100000 [id=148]
+        Return [id=153]
+          Float: 4.500000 [id=152]
+        Return [id=157]
+          Float: 8.300000 [id=156]
+        Return [id=161]
+          Float: 5.600000 [id=160]
+        Return [id=165]
+          Float: 6.200000 [id=164]
+        Return [id=169]
+          Float: 1.800000 [id=168]
+        Return [id=173]
+          Float: 3.100000 [id=172]
+        Return [id=177]
+          Float: 0.950000 [id=176]
+        Return [id=181]
+          Float: 0.350000 [id=180]
+        Return [id=185]
+          Float: 2.750000 [id=184]
+        Return [id=189]
+          Float: 0.450000 [id=188]
+        Return [id=193]
+          Float: 0.250000 [id=192]
+        Return [id=197]
+          Float: 0.100000 [id=196]
+        Return [id=201]
+          Float: 0.080000 [id=200]
+        Return [id=205]
+          Float: 1.500000 [id=204]
+        Return [id=209]
+          Float: 0.300000 [id=208]
+        Return [id=213]
+          Float: 0.150000 [id=212]
+        Return [id=217]
+          Float: 0.550000 [id=216]
+        Return [id=221]
+          Float: 0.010000 [id=220]
+        Return [id=225]
+          Float: 0.005000 [id=224]
+        Return [id=229]
+          Float: 0.010000 [id=228]
+        Return [id=233]
+          Float: 0.008000 [id=232]
+        Return [id=237]
+          Float: 0.012000 [id=236]
+    Function implementation: Status_To_String [id=276]
+      Variable declaration [id=246]
+        Variable: S
+        Type: Status_Type [id=245]
+      Type: String [id=248]
+      Case statement [id=274]
+        Identifier: S [id=249]
+        Return [id=252]
+          String: IDLE        [id=251]
+        Return [id=256]
+          String: RUNNING     [id=255]
+        Return [id=260]
+          String: ERROR       [id=259]
+        Return [id=264]
+          String: MAINTENANCE [id=263]
+        Return [id=268]
+          String: OFFLINE     [id=267]
+        Return [id=272]
+          String: UNKNOWN     [id=271]
+    Procedure implementation: Initialize_Matrix [id=301]
+      Variable declaration [id=281]
+        Variable: M
+        Type: Matrix_Type [id=280]
+      Variable declaration [id=286]
+        Variable: Val
+        Type: Float [id=285]
+      For loop [id=299]
+        For loop [id=297]
+          Assignment [id=295]
+            Function call:  [id=293]
+              Identifier: M [id=289]
+              Identifier: I [id=290]
+              Identifier: J [id=292]
+            Identifier: Val [id=294]
+    Procedure implementation: Multiply_Matrices [id=353]
+      Variable declaration [id=307]
+        Variable: A
+        Variable: B
+        Type: Matrix_Type [id=306]
+      Variable declaration [id=312]
+        Variable: C
+        Type: Matrix_Type [id=311]
+      Variable declaration [id=316]
+        Variable: Temp_Sum
+        Type: Float [id=315]
+      For loop [id=351]
+        For loop [id=349]
+          Assignment [id=322]
+            Identifier: Temp_Sum [id=320]
+            Float: 0.000000 [id=321]
+          For loop [id=341]
+            Assignment [id=339]
+              Identifier: Temp_Sum [id=325]
+              Operator: + [id=338]
+                Identifier: Temp_Sum [id=326]
+                Operator: * [id=337]
+                  Function call:  [id=331]
+                    Identifier: A [id=327]
+                    Identifier: I [id=328]
+                    Identifier: K [id=330]
+                  Function call:  [id=336]
+                    Identifier: B [id=332]
+                    Identifier: K [id=333]
+                    Identifier: J [id=335]
+          Assignment [id=348]
+            Function call:  [id=346]
+              Identifier: C [id=342]
+              Identifier: I [id=343]
+              Identifier: J [id=345]
+            Identifier: Temp_Sum [id=347]
+    Procedure implementation: Assign_Priority [id=771]
+      Variable declaration [id=358]
+        Variable: ID
+        Type: Station_ID [id=357]
+      Variable declaration [id=363]
+        Variable: Priority
+        Type: Integer [id=362]
+      If statement [id=769]
+        Operator: = [id=366]
+          Identifier: ID [id=364]
+          Integer: 1 [id=365]
+        Assignment [id=369]
+          Identifier: Priority [id=367]
+          Integer: 10 [id=368]
+        Elsif branch [id=378]
+          Operator: = [id=373]
+            Identifier: ID [id=371]
+            Integer: 2 [id=372]
+          Assignment [id=376]
+            Identifier: Priority [id=374]
+            Integer: 12 [id=375]
+        Elsif branch [id=387]
+          Operator: = [id=382]
+            Identifier: ID [id=380]
+            Integer: 3 [id=381]
+          Assignment [id=385]
+            Identifier: Priority [id=383]
+            Integer: 14 [id=384]
+        Elsif branch [id=395]
+          Operator: = [id=390]
+            Identifier: ID [id=388]
+            Integer: 4 [id=389]
+          Assignment [id=393]
+            Identifier: Priority [id=391]
+            Integer: 16 [id=392]
+        Elsif branch [id=403]
+          Operator: = [id=398]
+            Identifier: ID [id=396]
+            Integer: 5 [id=397]
+          Assignment [id=401]
+            Identifier: Priority [id=399]
+            Integer: 18 [id=400]
+        Elsif branch [id=411]
+          Operator: = [id=406]
+            Identifier: ID [id=404]
+            Integer: 6 [id=405]
+          Assignment [id=409]
+            Identifier: Priority [id=407]
+            Integer: 20 [id=408]
+        Elsif branch [id=419]
+          Operator: = [id=414]
+            Identifier: ID [id=412]
+            Integer: 7 [id=413]
+          Assignment [id=417]
+            Identifier: Priority [id=415]
+            Integer: 22 [id=416]
+        Elsif branch [id=427]
+          Operator: = [id=422]
+            Identifier: ID [id=420]
+            Integer: 8 [id=421]
+          Assignment [id=425]
+            Identifier: Priority [id=423]
+            Integer: 24 [id=424]
+        Elsif branch [id=435]
+          Operator: = [id=430]
+            Identifier: ID [id=428]
+            Integer: 9 [id=429]
+          Assignment [id=433]
+            Identifier: Priority [id=431]
+            Integer: 26 [id=432]
+        Elsif branch [id=443]
+          Operator: = [id=438]
+            Identifier: ID [id=436]
+            Integer: 10 [id=437]
+          Assignment [id=441]
+            Identifier: Priority [id=439]
+            Integer: 28 [id=440]
+        Elsif branch [id=451]
+          Operator: = [id=446]
+            Identifier: ID [id=444]
+            Integer: 11 [id=445]
+          Assignment [id=449]
+            Identifier: Priority [id=447]
+            Integer: 30 [id=448]
+        Elsif branch [id=459]
+          Operator: = [id=454]
+            Identifier: ID [id=452]
+            Integer: 12 [id=453]
+          Assignment [id=457]
+            Identifier: Priority [id=455]
+            Integer: 32 [id=456]
+        Elsif branch [id=467]
+          Operator: = [id=462]
+            Identifier: ID [id=460]
+            Integer: 13 [id=461]
+          Assignment [id=465]
+            Identifier: Priority [id=463]
+            Integer: 34 [id=464]
+        Elsif branch [id=475]
+          Operator: = [id=470]
+            Identifier: ID [id=468]
+            Integer: 14 [id=469]
+          Assignment [id=473]
+            Identifier: Priority [id=471]
+            Integer: 36 [id=472]
+        Elsif branch [id=483]
+          Operator: = [id=478]
+            Identifier: ID [id=476]
+            Integer: 15 [id=477]
+          Assignment [id=481]
+            Identifier: Priority [id=479]
+            Integer: 38 [id=480]
+        Elsif branch [id=491]
+          Operator: = [id=486]
+            Identifier: ID [id=484]
+            Integer: 16 [id=485]
+          Assignment [id=489]
+            Identifier: Priority [id=487]
+            Integer: 40 [id=488]
+        Elsif branch [id=499]
+          Operator: = [id=494]
+            Identifier: ID [id=492]
+            Integer: 17 [id=493]
+          Assignment [id=497]
+            Identifier: Priority [id=495]
+            Integer: 42 [id=496]
+        Elsif branch [id=507]
+          Operator: = [id=502]
+            Identifier: ID [id=500]
+            Integer: 18 [id=501]
+          Assignment [id=505]
+            Identifier: Priority [id=503]
+            Integer: 44 [id=504]
+        Elsif branch [id=515]
+          Operator: = [id=510]
+            Identifier: ID [id=508]
+            Integer: 19 [id=509]
+          Assignment [id=513]
+            Identifier: Priority [id=511]
+            Integer: 46 [id=512]
+        Elsif branch [id=523]
+          Operator: = [id=518]
+            Identifier: ID [id=516]
+            Integer: 20 [id=517]
+          Assignment [id=521]
+            Identifier: Priority [id=519]
+            Integer: 48 [id=520]
+        Elsif branch [id=531]
+          Operator: = [id=526]
+            Identifier: ID [id=524]
+            Integer: 21 [id=525]
+          Assignment [id=529]
+            Identifier: Priority [id=527]
+            Integer: 50 [id=528]
+        Elsif branch [id=539]
+          Operator: = [id=534]
+            Identifier: ID [id=532]
+            Integer: 22 [id=533]
+          Assignment [id=537]
+            Identifier: Priority [id=535]
+            Integer: 52 [id=536]
+        Elsif branch [id=547]
+          Operator: = [id=542]
+            Identifier: ID [id=540]
+            Integer: 23 [id=541]
+          Assignment [id=545]
+            Identifier: Priority [id=543]
+            Integer: 54 [id=544]
+        Elsif branch [id=555]
+          Operator: = [id=550]
+            Identifier: ID [id=548]
+            Integer: 24 [id=549]
+          Assignment [id=553]
+            Identifier: Priority [id=551]
+            Integer: 56 [id=552]
+        Elsif branch [id=563]
+          Operator: = [id=558]
+            Identifier: ID [id=556]
+            Integer: 25 [id=557]
+          Assignment [id=561]
+            Identifier: Priority [id=559]
+            Integer: 58 [id=560]
+        Elsif branch [id=571]
+          Operator: = [id=566]
+            Identifier: ID [id=564]
+            Integer: 26 [id=565]
+          Assignment [id=569]
+            Identifier: Priority [id=567]
+            Integer: 60 [id=568]
+        Elsif branch [id=579]
+          Operator: = [id=574]
+            Identifier: ID [id=572]
+            Integer: 27 [id=573]
+          Assignment [id=577]
+            Identifier: Priority [id=575]
+            Integer: 62 [id=576]
+        Elsif branch [id=587]
+          Operator: = [id=582]
+            Identifier: ID [id=580]
+            Integer: 28 [id=581]
+          Assignment [id=585]
+            Identifier: Priority [id=583]
+            Integer: 64 [id=584]
+        Elsif branch [id=595]
+          Operator: = [id=590]
+            Identifier: ID [id=588]
+            Integer: 29 [id=589]
+          Assignment [id=593]
+            Identifier: Priority [id=591]
+            Integer: 66 [id=592]
+        Elsif branch [id=603]
+          Operator: = [id=598]
+            Identifier: ID [id=596]
+            Integer: 30 [id=597]
+          Assignment [id=601]
+            Identifier: Priority [id=599]
+            Integer: 68 [id=600]
+        Elsif branch [id=611]
+          Operator: = [id=606]
+            Identifier: ID [id=604]
+            Integer: 31 [id=605]
+          Assignment [id=609]
+            Identifier: Priority [id=607]
+            Integer: 70 [id=608]
+        Elsif branch [id=619]
+          Operator: = [id=614]
+            Identifier: ID [id=612]
+            Integer: 32 [id=613]
+          Assignment [id=617]
+            Identifier: Priority [id=615]
+            Integer: 72 [id=616]
+        Elsif branch [id=627]
+          Operator: = [id=622]
+            Identifier: ID [id=620]
+            Integer: 33 [id=621]
+          Assignment [id=625]
+            Identifier: Priority [id=623]
+            Integer: 74 [id=624]
+        Elsif branch [id=635]
+          Operator: = [id=630]
+            Identifier: ID [id=628]
+            Integer: 34 [id=629]
+          Assignment [id=633]
+            Identifier: Priority [id=631]
+            Integer: 76 [id=632]
+        Elsif branch [id=643]
+          Operator: = [id=638]
+            Identifier: ID [id=636]
+            Integer: 35 [id=637]
+          Assignment [id=641]
+            Identifier: Priority [id=639]
+            Integer: 78 [id=640]
+        Elsif branch [id=651]
+          Operator: = [id=646]
+            Identifier: ID [id=644]
+            Integer: 36 [id=645]
+          Assignment [id=649]
+            Identifier: Priority [id=647]
+            Integer: 80 [id=648]
+        Elsif branch [id=659]
+          Operator: = [id=654]
+            Identifier: ID [id=652]
+            Integer: 37 [id=653]
+          Assignment [id=657]
+            Identifier: Priority [id=655]
+            Integer: 82 [id=656]
+        Elsif branch [id=667]
+          Operator: = [id=662]
+            Identifier: ID [id=660]
+            Integer: 38 [id=661]
+          Assignment [id=665]
+            Identifier: Priority [id=663]
+            Integer: 84 [id=664]
+        Elsif branch [id=675]
+          Operator: = [id=670]
+            Identifier: ID [id=668]
+            Integer: 39 [id=669]
+          Assignment [id=673]
+            Identifier: Priority [id=671]
+            Integer: 86 [id=672]
+        Elsif branch [id=683]
+          Operator: = [id=678]
+            Identifier: ID [id=676]
+            Integer: 40 [id=677]
+          Assignment [id=681]
+            Identifier: Priority [id=679]
+            Integer: 88 [id=680]
+        Elsif branch [id=691]
+          Operator: = [id=686]
+            Identifier: ID [id=684]
+            Integer: 41 [id=685]
+          Assignment [id=689]
+            Identifier: Priority [id=687]
+            Integer: 90 [id=688]
+        Elsif branch [id=699]
+          Operator: = [id=694]
+            Identifier: ID [id=692]
+            Integer: 42 [id=693]
+          Assignment [id=697]
+            Identifier: Priority [id=695]
+            Integer: 92 [id=696]
+        Elsif branch [id=707]
+          Operator: = [id=702]
+            Identifier: ID [id=700]
+            Integer: 43 [id=701]
+          Assignment [id=705]
+            Identifier: Priority [id=703]
+            Integer: 94 [id=704]
+        Elsif branch [id=715]
+          Operator: = [id=710]
+            Identifier: ID [id=708]
+            Integer: 44 [id=709]
+          Assignment [id=713]
+            Identifier: Priority [id=711]
+            Integer: 96 [id=712]
+        Elsif branch [id=723]
+          Operator: = [id=718]
+            Identifier: ID [id=716]
+            Integer: 45 [id=717]
+          Assignment [id=721]
+            Identifier: Priority [id=719]
+            Integer: 98 [id=720]
+        Elsif branch [id=731]
+          Operator: = [id=726]
+            Identifier: ID [id=724]
+            Integer: 46 [id=725]
+          Assignment [id=729]
+            Identifier: Priority [id=727]
+            Integer: 100 [id=728]
+        Elsif branch [id=739]
+          Operator: = [id=734]
+            Identifier: ID [id=732]
+            Integer: 47 [id=733]
+          Assignment [id=737]
+            Identifier: Priority [id=735]
+            Integer: 102 [id=736]
+        Elsif branch [id=747]
+          Operator: = [id=742]
+            Identifier: ID [id=740]
+            Integer: 48 [id=741]
+          Assignment [id=745]
+            Identifier: Priority [id=743]
+            Integer: 104 [id=744]
+        Elsif branch [id=755]
+          Operator: = [id=750]
+            Identifier: ID [id=748]
+            Integer: 49 [id=749]
+          Assignment [id=753]
+            Identifier: Priority [id=751]
+            Integer: 106 [id=752]
+        Elsif branch [id=763]
+          Operator: = [id=758]
+            Identifier: ID [id=756]
+            Integer: 50 [id=757]
+          Assignment [id=761]
+            Identifier: Priority [id=759]
+            Integer: 108 [id=760]
+        Else branch [id=768]
+          Assignment [id=766]
+            Identifier: Priority [id=764]
+            Integer: 0 [id=765]
+    Variable declaration [id=776]
+      Variable: Stations
+      Type: Station_Array [id=775]
+    Variable declaration [id=782]
+      Variable: Mat_A
+      Variable: Mat_B
+      Variable: Mat_C
+      Type: Matrix_Type [id=781]
+    Variable declaration [id=786]
+      Variable: Current_Priority
+      Type: Integer [id=785]
+    Variable declaration [id=791]
+      Variable: Total_Weight
+      Type: Float [id=789]
+      Float: 0.000000 [id=790]
+    Call: Put_Line [id=0]
+      String: === FACTORY SIMULATOR TEST STARTED === [id=793]
+    For loop [id=848]
+      Assignment [id=804]
+        Expression [id=802]
+          Function call:  [id=801]
+            Identifier: Stations [id=798]
+            Identifier: I [id=799]
+        Identifier: I [id=803]
+      Assignment [id=819]
+        Expression [id=810]
+          Function call:  [id=809]
+            Identifier: Stations [id=806]
+            Identifier: I [id=807]
+        Function call:  [id=818]
+          Expression [id=812]
+            Identifier: Part_Kind [id=811]
+          Operator: mod [id=816]
+            Expression [id=814]
+              Identifier: I [id=813]
+            Integer: 30 [id=815]
+      Assignment [id=826]
+        Expression [id=824]
+          Function call:  [id=823]
+            Identifier: Stations [id=820]
+            Identifier: I [id=821]
+        Identifier: Running [id=825]
+      Assignment [id=836]
+        Expression [id=831]
+          Function call:  [id=830]
+            Identifier: Stations [id=827]
+            Identifier: I [id=828]
+        Operator: * [id=835]
+          Expression [id=833]
+            Identifier: I [id=832]
+          Float: 1.500000 [id=834]
+      Assignment [id=847]
+        Expression [id=841]
+          Function call:  [id=840]
+            Identifier: Stations [id=837]
+            Identifier: I [id=838]
+        Function call:  [id=846]
+          Identifier: Default_Config [id=842]
+          Expression [id=844]
+            Identifier: I [id=843]
+    Call: Initialize_Matrix [id=0]
+      Identifier: Mat_A [id=850]
+      Float: 1.050000 [id=852]
+    Call: Initialize_Matrix [id=0]
+      Identifier: Mat_B [id=855]
+      Float: 0.950000 [id=857]
+    Call: Multiply_Matrices [id=0]
+      Identifier: Mat_A [id=860]
+      Identifier: Mat_B [id=862]
+      Identifier: Mat_C [id=863]
+    Call: Put_Line [id=0]
+      String: Processing stations... [id=866]
+    For loop [id=978]
+      Call: Assign_Priority [id=0]
+        Identifier: I [id=871]
+        Identifier: Current_Priority [id=873]
+      If statement [id=931]
+        Operator: = [id=882]
+          Expression [id=880]
+            Function call:  [id=879]
+              Identifier: Stations [id=876]
+              Identifier: I [id=877]
+          Identifier: Running [id=881]
+        Assignment [id=894]
+          Identifier: Total_Weight [id=883]
+          Operator: + [id=893]
+            Identifier: Total_Weight [id=884]
+            Function call:  [id=892]
+              Identifier: Get_Base_Weight [id=885]
+              Expression [id=890]
+                Function call:  [id=889]
+                  Identifier: Stations [id=886]
+                  Identifier: I [id=887]
+        For loop [id=930]
+          Range [id=898]
+            Integer: 1 [id=896]
+            Integer: 10 [id=897]
+          Assignment [id=911]
+            Expression [id=903]
+              Function call:  [id=902]
+                Identifier: Stations [id=899]
+                Identifier: I [id=900]
+            Operator: * [id=910]
+              Expression [id=908]
+                Function call:  [id=907]
+                  Identifier: Stations [id=904]
+                  Identifier: I [id=905]
+              Float: 1.010000 [id=909]
+          If statement [id=929]
+            Operator: > [id=919]
+              Expression [id=917]
+                Function call:  [id=916]
+                  Identifier: Stations [id=913]
+                  Identifier: I [id=914]
+              Float: 150.000000 [id=918]
+            Assignment [id=926]
+              Expression [id=924]
+                Function call:  [id=923]
+                  Identifier: Stations [id=920]
+                  Identifier: I [id=921]
+              Identifier: Maintenance [id=925]
+            Exit [id=928]
+      If statement [id=977]
+        Operator: = [id=937]
+          Operator: mod [id=935]
+            Expression [id=933]
+              Identifier: I [id=932]
+            Integer: 10 [id=934]
+          Integer: 0 [id=936]
+        Call: Put [id=0]
+          String: Station  [id=939]
+        Call: Put [id=0]
+          Expression [id=945]
+            Identifier: I [id=944]
+          Expression [id=948]
+            Integer: 3 [id=947]
+        Call: Put [id=0]
+          String:  | Priority:  [id=952]
+        Call: Put [id=0]
+          Identifier: Current_Priority [id=956]
+          Expression [id=959]
+            Integer: 4 [id=958]
+        Call: Put [id=0]
+          String:  | Status:  [id=963]
+        Call: Put_Line [id=0]
+          Function call:  [id=974]
+            Identifier: Status_To_String [id=967]
+            Expression [id=972]
+              Function call:  [id=971]
+                Identifier: Stations [id=968]
+                Identifier: I [id=969]
+    Call: Put [id=0]
+      String: Total calculated weight:  [id=980]
+    Call: Put [id=0]
+      Identifier: Total_Weight [id=984]
+      Expression [id=987]
+        Integer: 5 [id=986]
+      Expression [id=990]
+        Integer: 3 [id=989]
+      Expression [id=992]
+        Integer: 0 [id=991]
+    Call: New_Line [id=994]
+    Call: Put_Line [id=0]
+      String: === FACTORY SIMULATOR TEST COMPLETED === [id=996]
+=== End of AST ===

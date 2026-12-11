@@ -9,7 +9,7 @@
 #include <math.h>
 #include <string>
 
-#include "pars.tab.h"
+#include "pars.tab.hpp"
 
 #include "class_nodes.h"
 
@@ -253,6 +253,7 @@ BASE    {DIGIT}{1,2}
 }
 
 
+
     /* Три апострофа обозначают сам символ апострофа. */
 \'\'\'                      {
                                 handle_char_literal(yytext);
@@ -362,6 +363,7 @@ BASE    {DIGIT}{1,2}
 "while"         { print_tok("WHILE",      "while");     return WHILE; }
 "for"           { print_tok("FOR",        "for");       return FOR; }
 "in"            { print_tok("IN",         "in");        return IN; }
+"reverse"  { print_tok("REVERSE", "reverse"); return REVERSE; }
 "of"            { print_tok("OF",         "of");        return OF; }
 "loop"          { print_tok("LOOP",       "loop");      return LOOP; }
 
@@ -390,6 +392,9 @@ BASE    {DIGIT}{1,2}
 "and"           { print_tok("AND",        "and");       return AND; }
 "or"            { print_tok("OR",         "or");        return OR; }
 "xor"           { print_tok("XOR",        "xor");       return XOR; }
+
+"declare"    { return DECLARE; }
+"subtype"       { print_tok("SUBTYPE", "subtype"); return SUBTYPE; }
 
     /* Логические константы передаются как целые значения 1 и 0. */
 "true"          {

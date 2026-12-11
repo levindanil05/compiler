@@ -73,6 +73,9 @@ ProgramNode* global_program;
 %token OUT
 %token ARROW
 %token PRAGMA
+%token DECLARE
+%token SUBTYPE
+%token REVERSE
 
 /* Логические операции */
 %token AND OR XOR
@@ -193,6 +196,9 @@ ProgramNode* global_program;
 %type <stmt> case_stmt
 %type <stmt_lst> case_alternative_list
 %type <stmt_lst> case_alternative
+%type <stmt_lst> case_regular_list
+%type <stmt_lst> case_others
+%type <stmt> block_statement
 
 %start program
 
@@ -367,7 +373,7 @@ array_type_definition:
         }
     ;
 
-/* Объявление типа: массив, перечисление, диапазон, запись */
+/* Объявление типа или подтипа */
 type_declaration:
       TYPE ID IS array_type_definition
         {
@@ -389,6 +395,21 @@ type_declaration:
             $$ = DeclarationNode::TypeDeclaration(
                 DeclarationNode::type_dec, $2, nullptr, nullptr);
             $$->record_fields = $5;
+        }
+    | TYPE ID IS NULL_STMT RECORD
+    {
+        $$ = DeclarationNode::TypeDeclaration(
+            DeclarationNode::type_dec, $2, nullptr, nullptr);
+    }
+    | SUBTYPE ID IS var_type
+        {
+            $$ = DeclarationNode::TypeDeclaration(
+                DeclarationNode::type_dec, $2, nullptr, $4);
+        }
+    | SUBTYPE ID IS var_type RANGE range
+        {
+            $$ = DeclarationNode::TypeDeclaration(
+                DeclarationNode::type_dec, $2, $6, $4);
         }
     ;
 
@@ -433,10 +454,12 @@ array_index:
     ;
 
 
-/* Значения перечисления */
+/* Список элементов перечисления */
 enum_id_list:
-      ID { /* Идентификаторы перечисления. */ }
-    | enum_id_list ',' ID { /* Следующий идентификатор. */ }
+      ID
+    | CONST_CHARACTER
+    | enum_id_list ',' ID
+    | enum_id_list ',' CONST_CHARACTER
     ;
 
 /* Поля записи */
@@ -601,9 +624,10 @@ stmt:
     | exit_stmt { $$ = $1; }
     | assignment_stmt { $$ = $1; }
     | case_stmt { $$ = $1; }
-	| procedure_call_stmt { $$ = $1; }
-	| raise_stmt { $$ = $1; }
-	| NULL_STMT ';'
+    | procedure_call_stmt { $$ = $1; }
+    | raise_stmt { $$ = $1; }
+    | block_statement { $$ = $1; }
+    | NULL_STMT ';'
     {
         $$ = nullptr;
     }
@@ -620,16 +644,33 @@ raise_stmt:
         }
     ;
 
+/* Вложенный блок операторов */
+block_statement:
+      BEGIN_TOKEN stmt_list exception_part_empty END ';'
+        {
+            $$ = nullptr;
+        }
+    | DECLARE declaration_list_empty
+      BEGIN_TOKEN stmt_list exception_part_empty END ';'
+        {
+            $$ = nullptr;
+        }
+    ;
+
 /* return */
 return_stmt : RETURN expression ';' {$$ = StmtNode:: StmtFromReturn ($2);}
             | RETURN ';' {$$ = StmtNode:: StmtFromReturn (NULL);}
             ;
 
-/* Цикл любого вида */
-loop_stmt: while_stmt {$$ = $1;}
-         | for_stmt {$$ = $1;}
-         | simple_loop_stmt {$$ = $1;}
-         ;
+/* Цикл любого вида, в том числе именованный */
+loop_stmt:
+      while_stmt { $$ = $1; }
+    | for_stmt { $$ = $1; }
+    | simple_loop_stmt { $$ = $1; }
+    | ID ':' while_stmt { $$ = $3; }
+    | ID ':' for_stmt { $$ = $3; }
+    | ID ':' simple_loop_stmt { $$ = $3; }
+    ;
 
 /* for по диапазону или типу */
 for_stmt:
@@ -641,19 +682,74 @@ for_stmt:
         {
             $$ = StmtNode::StmtFromForLoop($2, NULL, $6);
         }
-;
+    | FOR ID IN REVERSE range LOOP stmt_list END LOOP ';'
+        {
+            $$ = StmtNode::StmtFromForLoop($2, $5, $7);
+        }
+    | FOR ID IN REVERSE expression LOOP stmt_list END LOOP ';'
+        {
+            $$ = StmtNode::StmtFromForLoop($2, NULL, $7);
+        }
+    | FOR ID IN range LOOP stmt_list END LOOP ID ';'
+        {
+            $$ = StmtNode::StmtFromForLoop($2, $4, $6);
+        }
+    | FOR ID IN expression LOOP stmt_list END LOOP ID ';'
+        {
+            $$ = StmtNode::StmtFromForLoop($2, NULL, $6);
+        }
+    | FOR ID IN REVERSE range LOOP stmt_list END LOOP ID ';'
+        {
+            $$ = StmtNode::StmtFromForLoop($2, $5, $7);
+        }
+    | FOR ID IN REVERSE expression LOOP stmt_list END LOOP ID ';'
+        {
+            $$ = StmtNode::StmtFromForLoop($2, NULL, $7);
+        }
+    ;
 /* while */
-while_stmt: WHILE expression LOOP stmt_list END LOOP ';' {$$ = StmtNode:: StmtFromWhileLoop ($2,$4);}
-          ;
+while_stmt:
+      WHILE expression LOOP stmt_list END LOOP ';'
+        {
+            $$ = StmtNode::StmtFromWhileLoop($2, $4);
+        }
+    | WHILE expression LOOP stmt_list END LOOP ID ';'
+        {
+            $$ = StmtNode::StmtFromWhileLoop($2, $4);
+        }
+    ;
 
 /* Простой loop */
-simple_loop_stmt: LOOP stmt_list END LOOP ';' {$$ = StmtNode:: StmtFromSimpleLoop ($2);}
-                ;
+simple_loop_stmt:
+      LOOP stmt_list END LOOP ';'
+        {
+            $$ = StmtNode::StmtFromSimpleLoop($2);
+        }
+    | LOOP stmt_list END LOOP ID ';'
+        {
+            $$ = StmtNode::StmtFromSimpleLoop($2);
+        }
+    ;
 
-/* exit, с условием или без */
-exit_stmt: EXIT ';' {$$ = StmtNode:: StmtFromExit (NULL);}
-        | EXIT WHEN expression ';' {$$ = StmtNode:: StmtFromExit ($3);}
-        ;
+/* exit, с условием или без, с именем цикла или без */
+exit_stmt:
+      EXIT ';'
+        {
+            $$ = StmtNode::StmtFromExit(NULL);
+        }
+    | EXIT WHEN expression ';'
+        {
+            $$ = StmtNode::StmtFromExit($3);
+        }
+    | EXIT ID ';'
+        {
+            $$ = StmtNode::StmtFromExit(NULL);
+        }
+    | EXIT ID WHEN expression ';'
+        {
+            $$ = StmtNode::StmtFromExit($4);
+        }
+    ;
 
 /* if с elsif и без */
 if_stmt: IF expression THEN stmt_list elsif_stmt_list else_stmt END IF ';'  {$$ = StmtNode:: StmtFromIfWithElsif ($2, $4, $5, $6);}
@@ -663,16 +759,35 @@ if_stmt: IF expression THEN stmt_list elsif_stmt_list else_stmt END IF ';'  {$$ 
 /* case */
 case_stmt:
       CASE expression IS case_alternative_list END CASE ';'
-        {$$ = StmtNode::StmtFromCase($2, $4);}
+        { $$ = StmtNode::StmtFromCase($2, $4); }
     ;
 
 
-/* Ветки case, операторы всех веток собираются в один список */
+/* Полный список ветвей case */
 case_alternative_list:
-      case_alternative 
+      case_regular_list
         { $$ = $1; }
-    | case_alternative_list case_alternative 
-        { 
+    | case_regular_list case_others
+        {
+            if ($1 && $2) {
+                for (auto stmt : *$2->stmts) {
+                    $1->stmts->push_back(stmt);
+                }
+                $$ = $1;
+            } else {
+                $$ = $1 ? $1 : $2;
+            }
+        }
+    | case_others
+        { $$ = $1; }
+    ;
+
+/* Список обычных ветвей case без others */
+case_regular_list:
+      case_alternative
+        { $$ = $1; }
+    | case_regular_list case_alternative
+        {
             if ($1 && $2) {
                 for (auto stmt : *$2->stmts) {
                     $1->stmts->push_back(stmt);
@@ -684,10 +799,16 @@ case_alternative_list:
         }
     ;
 
-/* Одна ветка case */
+/* Обычная ветвь case */
 case_alternative:
-      WHEN choice_list ARROW stmt_list { $$ = $4; }
-    | WHEN OTHERS ARROW stmt_list { $$ = $4; }
+      WHEN choice_list ARROW stmt_list
+        { $$ = $4; }
+    ;
+
+/* Последняя ветвь case */
+case_others:
+      WHEN OTHERS ARROW stmt_list
+        { $$ = $4; }
     ;
 
 /* Необязательная часть обработки исключений.
@@ -888,6 +1009,8 @@ nonlogical_expression:
         { $$ = ExprNode::ExprOperation(ExprNode::expr_abs_expr, $2, NULL); }
     | '-' nonlogical_expression %prec UMINUS
         { $$ = ExprNode::ExprOperation(ExprNode::uminus_expr, $2, NULL); }
+    | '+' nonlogical_expression %prec UMINUS
+        { $$ = $2; }
     ;
 
 /* Первичные выражения */
@@ -971,6 +1094,11 @@ postfix_expression:
         {
             $$ = ExprNode::ExprFromAttribute($1, $3);
         }
+    | postfix_expression '\'' RANGE
+    {
+        $$ = ExprNode::ExprFromAttribute(
+            $1, new std::string("Range"));
+    }
 ;
 
 
